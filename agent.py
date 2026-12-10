@@ -280,3 +280,36 @@ class Agent:
     def _finish(self, reply: str) -> str:
         self.history.add("assistant", reply)
         return reply
+
+    # ── debug surface ─────────────────────────────────────────────────────────
+
+    @property
+    def state(self):
+        """Lightweight debug snapshot — used by the Streamlit UI."""
+        from types import SimpleNamespace
+        return SimpleNamespace(
+            turn=self.turn,
+            pending=self.pending,
+            slots=dict(self.slots),
+        )
+
+
+# ── convenience factory ───────────────────────────────────────────────────────
+
+def start_session(
+    *,
+    member_id: str,
+    session_date: str,
+    backend: str,
+    conn,
+    account_id: str = "ACC-100",
+) -> Agent:
+    """Create a fresh Agent for a Streamlit session."""
+    import os
+    os.environ["SERVICEMATE_LLM"] = backend
+    return Agent(
+        conn,
+        account_id=account_id,
+        member_id=member_id,
+        session_date=session_date,
+    )

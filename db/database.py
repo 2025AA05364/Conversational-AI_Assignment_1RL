@@ -12,6 +12,10 @@ Author: Member 2
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
+
+# Persistent file used by the Streamlit UI (tests still use ":memory:").
+_DB_FILE = str(Path(__file__).resolve().parent.parent / "servicemate.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (
@@ -121,6 +125,18 @@ def reset_db(conn: sqlite3.Connection) -> None:
     conn.commit()
     conn.executescript(SCHEMA)
     conn.commit()
+
+
+def ensure_seeded(path: str | None = None) -> None:
+    """Create and seed the persistent DB file if it has no members yet.
+
+    Safe to call on every Streamlit startup — skips seeding if data exists.
+    Tests are unaffected because they pass their own :memory: conn to seed().
+    """
+    conn = get_conn(path or _DB_FILE)
+    count = conn.execute("SELECT COUNT(*) FROM members").fetchone()[0]
+    if count == 0:
+        seed(conn)
 
 
 def seed(conn: sqlite3.Connection) -> None:
