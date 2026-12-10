@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from datetime import date, timedelta
 from collections import defaultdict
+from tools.base import _fmt_time
 
 # ── Package path ──────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent
@@ -857,7 +858,7 @@ def _render_bookings(bookings: list[dict]) -> str:
                 <div class="booking-room">{safe(booking['room_id'])}</div>
                 <div class="booking-time">
                     {safe(booking['date'])} ·
-                    {safe(booking['start'])} – {safe(booking['end'])}
+                    {_fmt_time(booking['start'])} – {_fmt_time(booking['end'])}
                 </div>
                 <div class="booking-id">{safe(booking['booking_id'])}</div>
             </div>
@@ -1116,7 +1117,7 @@ with st.sidebar:
                 (m["text"][:45] for m in history if m["role"] == "user"),
                 "Conversation",
             )
-            ts = datetime.datetime.now().strftime("%b %d, %H:%M")
+            ts = datetime.datetime.now().strftime("%b %d, %I:%M %p")
             past_list = st.session_state.setdefault("past_conversations", [])
             conv_id = f"conv_{len(past_list)}"
             past_list.insert(0, {
@@ -1249,7 +1250,7 @@ with chat_col:
                     (m["text"][:45] for m in h if m["role"] == "user"),
                     "Conversation",
                 )
-                ts = _dt.datetime.now().strftime("%b %d, %H:%M")
+                ts = _dt.datetime.now().strftime("%b %d, %I:%M %p")
                 past_list = st.session_state.setdefault("past_conversations", [])
                 conv_id = f"conv_{len(past_list)}"
                 past_list.insert(0, {
@@ -1359,12 +1360,16 @@ with chat_col:
         </div>
         """)
 
-        _next_day = (session_date + timedelta(days=1)).strftime("%Y-%m-%d")
+        _sd = session_date if isinstance(session_date, date) else date.fromisoformat(str(session_date))
+        _next_day = (_sd + timedelta(days=1)).strftime("%Y-%m-%d")
         import datetime as _dt
         _now_h = _dt.datetime.now().hour
-        _start_h = (_now_h + 1) % 24          # next full hour
+        _start_h = (_now_h + 1) % 24
         _end_h   = (_start_h + 1) % 24
-        _slot    = f"{_start_h:02d}:00 to {_end_h:02d}:00"
+        def _fmt_ampm(h: int) -> str:
+            suffix = "am" if h < 12 else "pm"
+            return f"{h % 12 or 12}{suffix}"
+        _slot = f"{_fmt_ampm(_start_h)} to {_fmt_ampm(_end_h)}"
         suggestions = [
             ("🔍 Check rooms",   f"Is any room free on {_next_day} from {_slot}?"),
             ("📅 Book Kestrel",  f"Book Kestrel on {_next_day} from {_slot}"),

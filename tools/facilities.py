@@ -23,7 +23,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from .base import ToolCtx, ToolError, ToolResult, _idem, _now, _overlaps, _vdate, _vtime
+from .base import ToolCtx, ToolError, ToolResult, _fmt_time, _idem, _now, _overlaps, _vdate, _vtime
 
 
 # ── read tools ────────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ def check_room_availability(ctx: ToolCtx, args: dict) -> ToolResult:
     if not free:
         return ToolResult(
             ok=True,
-            message=f"No rooms free on {date} {start}–{end} for your criteria.",
+            message=f"No rooms free on {date} {_fmt_time(start)}–{_fmt_time(end)} for your criteria.",
             data=[],
         )
     names = ", ".join(
@@ -72,7 +72,7 @@ def list_my_bookings(ctx: ToolCtx, _args: dict) -> ToolResult:
     if not data:
         return ToolResult(ok=True, message="You have no active bookings.", data=[])
     desc = "; ".join(
-        f"{r['booking_id']}: {r['room_name']} {r['date']} {r['start']}–{r['end']}"
+        f"{r['booking_id']}: {r['room_name']} {r['date']} {_fmt_time(r['start'])}–{_fmt_time(r['end'])}"
         for r in data
     )
     return ToolResult(ok=True, message=f"Your bookings: {desc}", data=data)
@@ -119,7 +119,7 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
     if room is None:
         raise ToolError(f"no room named {room_name!r}")
 
-    preview = f"Book {room['name']} on {date} {start}–{end} for you."
+    preview = f"Book {room['name']} on {date} {_fmt_time(start)}–{_fmt_time(end)} for you."
     if not args.get("confirm"):
         return ToolResult(ok=True, needs_confirmation=True,
                           confirmation_preview=preview, message=preview)
@@ -137,7 +137,7 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
     if _overlaps(ctx.conn, room["room_id"], date, start, end):
         return ToolResult(
             ok=False,
-            message=f"{room['name']} is no longer free for {date} {start}–{end}.",
+            message=f"{room['name']} is no longer free for {date} {_fmt_time(start)}–{_fmt_time(end)}.",
         )
     bid = "BK-" + uuid.uuid4().hex[:8]
     ctx.conn.execute(
@@ -153,7 +153,7 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
     ctx.conn.commit()
     return ToolResult(
         ok=True,
-        message=f"Booked {room['name']} on {date} {start}–{end}. Ref {bid}.",
+        message=f"Booked {room['name']} on {date} {_fmt_time(start)}–{_fmt_time(end)}. Ref {bid}.",
         data={"booking_id": bid},
     )
 

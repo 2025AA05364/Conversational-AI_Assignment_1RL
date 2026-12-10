@@ -86,3 +86,13 @@ def _idem(*parts) -> str:
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _fmt_time(t: str) -> str:
+    """Convert HH:MM (24h) to 12h AM/PM for display, e.g. '14:00' → '2:00 PM'."""
+    try:
+        h, m = int(t[:2]), int(t[3:])
+        suffix = "AM" if h < 12 else "PM"
+        return f"{h % 12 or 12}:{m:02d} {suffix}"
+    except Exception:
+        return t
