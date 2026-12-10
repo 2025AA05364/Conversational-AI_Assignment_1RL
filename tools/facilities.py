@@ -71,11 +71,11 @@ def list_my_bookings(ctx: ToolCtx, _args: dict) -> ToolResult:
     data = [dict(r) for r in rows]
     if not data:
         return ToolResult(ok=True, message="You have no active bookings.", data=[])
-    desc = "; ".join(
-        f"{r['booking_id']}: {r['room_name']} {r['date']} {_fmt_time(r['start'])}–{_fmt_time(r['end'])}"
+    desc = "\n".join(
+        f"- {r['booking_id']}: {r['room_name']} {r['date']} {_fmt_time(r['start'])}–{_fmt_time(r['end'])}"
         for r in data
     )
-    return ToolResult(ok=True, message=f"Your bookings: {desc}", data=data)
+    return ToolResult(ok=True, message=f"Your bookings:\n{desc}", data=data)
 
 
 def get_room_info(ctx: ToolCtx, args: dict) -> ToolResult:

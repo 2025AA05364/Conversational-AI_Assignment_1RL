@@ -99,6 +99,14 @@ h1, h2, h3, h4, p, label {
     border-right: 1px solid var(--border);
 }
 
+/* ── Main section boxes ───────────────────────────────────────────────────── */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(145deg, #111827, #0C1220) !important;
+    padding: 1rem 1.2rem !important;
+}
+
 [data-testid="stSidebar"] > div:first-child {
     padding-top: 1rem;
 }
@@ -1235,177 +1243,145 @@ private_count = sum(f["scope"] == "private" for f in facts)
 # ── Main two-column layout ────────────────────────────────────────────────────
 chat_col, panel_col = st.columns([2.5, 1], gap="medium")
 
+import datetime as _dt
 
 # ── Chat section ──────────────────────────────────────────────────────────────
 with chat_col:
-
-    # Back button — only shown when a conversation is in progress
-    _active_history = st.session_state.get("history", [])
-    if _active_history:
-        import datetime as _dt
-        def _go_home():
-            h = st.session_state.get("history", [])
-            if h:
-                preview = next(
-                    (m["text"][:45] for m in h if m["role"] == "user"),
-                    "Conversation",
-                )
-                ts = _dt.datetime.now().strftime("%b %d, %I:%M %p")
-                past_list = st.session_state.setdefault("past_conversations", [])
-                conv_id = f"conv_{len(past_list)}"
-                past_list.insert(0, {
-                    "id": conv_id,
-                    "member_id": st.session_state.get("member_select"),
-                    "timestamp": ts,
-                    "preview": preview,
-                    "messages": list(h),
-                })
-            for key in ("agent", "agent_key", "history", "_pending_input"):
-                st.session_state.pop(key, None)
-        st.button("← Home", key="btn_back_home", on_click=_go_home)
-
-    st.html("""
-    <div class="section-heading">
-        <div>
-            <div class="section-title">💬 Assistant Conversation</div>
-            <div class="section-subtitle">
-                Book rooms, manage facilities and personalise your experience
-            </div>
-        </div>
-    </div>
-    """)
-
-    history: list[dict] = st.session_state.get("history", [])
-
-    # Welcome screen
-    if not history:
-        st.html(f"""
-        <div class="welcome-card">
-            <div class="welcome-icon">🏢</div>
-            <div class="welcome-title">Hello, {safe(member_name)}!</div>
-            <div class="welcome-desc">
-                Welcome to your smart workplace assistant.
-                Manage meeting rooms, maintenance requests
-                and personalised preferences through one
-                intelligent conversational platform.
-            </div>
-            <div class="welcome-features">
-                <div class="feature-card">
-                    <div class="feature-icon">📅</div>
-                    <div class="feature-name">Room Booking</div>
-                    <div class="feature-desc">
-                        Find available rooms and make reservations.
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🔧</div>
-                    <div class="feature-name">Maintenance</div>
-                    <div class="feature-desc">
-                        Report facility issues and raise tickets.
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🧠</div>
-                    <div class="feature-name">Smart Memory</div>
-                    <div class="feature-desc">
-                        Remember preferences across sessions.
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🔒</div>
-                    <div class="feature-name">Privacy Controls</div>
-                    <div class="feature-desc">
-                        Manage shared and private memory.
-                    </div>
-                </div>
-            </div>
-        </div>
-        """)
-
-    else:
-        for msg in history:
-            role = "user" if msg["role"] == "user" else "assistant"
-            with st.chat_message(role, avatar="🏢" if role == "assistant" else "👤"):
-                if role == "user":
-                    st.markdown(
-                        f'<span class="role-user"></span>{safe(msg["text"])}',
-                        unsafe_allow_html=True,
+    with st.container(border=True):
+        # Back button — only shown when a conversation is in progress
+        _active_history = st.session_state.get("history", [])
+        if _active_history:
+            def _go_home():
+                h = st.session_state.get("history", [])
+                if h:
+                    preview = next(
+                        (m["text"][:45] for m in h if m["role"] == "user"),
+                        "Conversation",
                     )
-                else:
-                    st.markdown(msg["text"])
+                    ts = _dt.datetime.now().strftime("%b %d, %I:%M %p")
+                    past_list = st.session_state.setdefault("past_conversations", [])
+                    conv_id = f"conv_{len(past_list)}"
+                    past_list.insert(0, {
+                        "id": conv_id,
+                        "member_id": st.session_state.get("member_select"),
+                        "timestamp": ts,
+                        "preview": preview,
+                        "messages": list(h),
+                    })
+                for key in ("agent", "agent_key", "history", "_pending_input"):
+                    st.session_state.pop(key, None)
+            st.button("← Home", key="btn_back_home", on_click=_go_home)
 
-        # Process pending message
-        if st.session_state.get("_pending_input"):
-            pending_text = st.session_state.pop("_pending_input")
-            with st.chat_message("assistant", avatar="🏢"):
-                with st.spinner("ServiceMate is thinking..."):
-                    reply = agent.handle_turn(pending_text)
-                st.markdown(reply)
-            st.session_state.setdefault("history", []).append({
-                "role": "bot",
-                "text": reply,
-            })
-            st.rerun()
-
-    # Quick actions — welcome screen only
-    if not history:
         st.html("""
-        <div style="margin:18px 0 9px;">
-            <div class="section-title" style="font-size:.79rem;">
-                ✨ QUICK ACTIONS
-            </div>
-            <div class="section-subtitle">
-                Start with one of these common requests
+        <div class="section-heading">
+            <div>
+                <div class="section-title">💬 Assistant Conversation</div>
+                <div class="section-subtitle">
+                    Book rooms, manage facilities and personalise your experience
+                </div>
             </div>
         </div>
         """)
 
-        _sd = session_date if isinstance(session_date, date) else date.fromisoformat(str(session_date))
-        _next_day = (_sd + timedelta(days=1)).strftime("%Y-%m-%d")
-        import datetime as _dt
-        _now_h = _dt.datetime.now().hour
-        _start_h = (_now_h + 1) % 24
-        _end_h   = (_start_h + 1) % 24
-        def _fmt_ampm(h: int) -> str:
-            suffix = "am" if h < 12 else "pm"
-            return f"{h % 12 or 12}{suffix}"
-        _slot = f"{_fmt_ampm(_start_h)} to {_fmt_ampm(_end_h)}"
-        suggestions = [
-            ("🔍 Check rooms",   f"Is any room free on {_next_day} from {_slot}?"),
-            ("📅 Book Kestrel",  f"Book Kestrel on {_next_day} from {_slot}"),
-            ("📋 My bookings",   "What are my bookings?"),
-            ("🧠 My memory",     "What do you remember about me?"),
-            ("🔧 Raise ticket",  "I need to raise a maintenance ticket"),
-        ]
+        history: list[dict] = st.session_state.get("history", [])
 
-        first_row  = st.columns(3)
-        second_row = st.columns(2)
-        action_columns = first_row + second_row
+        # Welcome screen
+        if not history:
+            st.html(f"""
+            <div class="welcome-card">
+                <div class="welcome-icon">🏢</div>
+                <div class="welcome-title">Hello, {safe(member_name)}!</div>
+                <div class="welcome-desc">
+                    Welcome to your smart workplace assistant.
+                    Manage meeting rooms, maintenance requests
+                    and personalised preferences through one
+                    intelligent conversational platform.
+                </div>
+                </div>
+            """)
 
-        for index, (label, message) in enumerate(suggestions):
-            with action_columns[index]:
-                if st.button(label, key=f"chip_{index}", use_container_width=True):
-                    missing_key = (
-                        backend == "gemini" and not st.session_state.get("applied_gemini_key")
-                    ) or (
-                        backend == "groq" and not st.session_state.get("applied_groq_key")
-                    )
-                    if missing_key:
-                        st.toast("Please apply your API key in the sidebar.")
+        else:
+            for msg in history:
+                role = "user" if msg["role"] == "user" else "assistant"
+                with st.chat_message(role, avatar="🏢" if role == "assistant" else "👤"):
+                    if role == "user":
+                        st.markdown(
+                            f'<span class="role-user"></span>{safe(msg["text"])}',
+                            unsafe_allow_html=True,
+                        )
                     else:
-                        # Quick actions always start fresh — clear any stale pending
-                        ag = st.session_state.get("agent")
-                        if ag and ag.pending:
-                            from pending import pending_clear
-                            ag.pending = None
-                            pending_clear(ag.conn, ag.account_id, ag.member_id)
-                        st.session_state.setdefault("history", []).append({
-                            "role": "user", "text": message,
-                        })
-                        st.session_state["_pending_input"] = message
-                        st.rerun()
+                        st.markdown(msg["text"])
 
-    # Chat input
+            # Process pending message
+            if st.session_state.get("_pending_input"):
+                pending_text = st.session_state.pop("_pending_input")
+                with st.chat_message("assistant", avatar="🏢"):
+                    with st.spinner("ServiceMate is thinking..."):
+                        reply = agent.handle_turn(pending_text)
+                    st.markdown(reply)
+                st.session_state.setdefault("history", []).append({
+                    "role": "bot",
+                    "text": reply,
+                })
+                st.rerun()
+
+        # Quick actions — welcome screen only
+        if not history:
+            st.html("""
+            <div style="margin:18px 0 9px;">
+                <div class="section-title" style="font-size:.79rem;">
+                    ✨ QUICK ACTIONS
+                </div>
+                <div class="section-subtitle">
+                    Start with one of these common requests
+                </div>
+            </div>
+            """)
+
+            _sd = session_date if isinstance(session_date, date) else date.fromisoformat(str(session_date))
+            _next_day = (_sd + timedelta(days=1)).strftime("%Y-%m-%d")
+            _now_h = _dt.datetime.now().hour
+            _start_h = (_now_h + 1) % 24
+            _end_h   = (_start_h + 1) % 24
+            def _fmt_ampm(h: int) -> str:
+                suffix = "am" if h < 12 else "pm"
+                return f"{h % 12 or 12}{suffix}"
+            _slot = f"{_fmt_ampm(_start_h)} to {_fmt_ampm(_end_h)}"
+            suggestions = [
+                ("🔍 Check rooms",   f"Check room availability for today from {_slot}"),
+                ("📅 Book Kestrel",  f"Book Kestrel on {_next_day} from {_slot}"),
+                ("📋 My bookings",   "What are my bookings?"),
+                ("🔧 Raise ticket",  "I need to raise a maintenance ticket"),
+            ]
+
+            first_row  = st.columns(2)
+            second_row = st.columns(2)
+            action_columns = first_row + second_row
+
+            for index, (label, message) in enumerate(suggestions):
+                with action_columns[index]:
+                    if st.button(label, key=f"chip_{index}", use_container_width=True):
+                        missing_key = (
+                            backend == "gemini" and not st.session_state.get("applied_gemini_key")
+                        ) or (
+                            backend == "groq" and not st.session_state.get("applied_groq_key")
+                        )
+                        if missing_key:
+                            st.toast("Please apply your API key in the sidebar.")
+                        else:
+                            # Quick actions always start fresh — clear any stale pending
+                            ag = st.session_state.get("agent")
+                            if ag and ag.pending:
+                                from pending import pending_clear
+                                ag.pending = None
+                                pending_clear(ag.conn, ag.account_id, ag.member_id)
+                            st.session_state.setdefault("history", []).append({
+                                "role": "user", "text": message,
+                            })
+                            st.session_state["_pending_input"] = message
+                            st.rerun()
+
+    # Chat input — sits below the chat box
     if prompt := st.chat_input(
         "Message ServiceMate...  (e.g. Is Kestrel free tomorrow 2–3pm?)"
     ):
@@ -1426,114 +1402,114 @@ with chat_col:
 
 # ── Right information panel ───────────────────────────────────────────────────
 with panel_col:
+    with st.container(border=True):
+        st.markdown("#### 📅 My Bookings")
 
-    st.markdown("#### 📅 My Bookings")
+        booked_count    = sum(b["status"] == "booked"    for b in bookings)
+        cancelled_count = sum(b["status"] == "cancelled" for b in bookings)
 
-    booked_count    = sum(b["status"] == "booked"    for b in bookings)
-    cancelled_count = sum(b["status"] == "cancelled" for b in bookings)
+        b1, b2 = st.columns(2)
+        b1.metric("Booked",    booked_count)
+        b2.metric("Cancelled", cancelled_count)
 
-    b1, b2 = st.columns(2)
-    b1.metric("Booked",    booked_count)
-    b2.metric("Cancelled", cancelled_count)
-
-    booking_filter = st.selectbox(
-        "Booking status",
-        ["All", "Booked", "Cancelled"],
-        key="booking_status_filter",
-    )
-
-    booking_search = st.text_input(
-        "Search bookings",
-        placeholder="Room or booking ID",
-        key="booking_search",
-    )
-
-    filtered_bookings = [
-        b for b in bookings
-        if (
-            booking_filter == "All"
-            or b["status"].lower() == booking_filter.lower()
-        ) and (
-            booking_search.lower() in str(b["room_id"]).lower()
-            or booking_search.lower() in str(b["booking_id"]).lower()
+        booking_filter = st.selectbox(
+            "Booking status",
+            ["All", "Booked", "Cancelled"],
+            key="booking_status_filter",
         )
-    ]
 
-    st.caption(f"Showing {len(filtered_bookings)} of {len(bookings)} recent bookings")
+        booking_search = st.text_input(
+            "Search bookings",
+            placeholder="Room or booking ID",
+            key="booking_search",
+        )
 
-    st.html(f"""
-    <div class="panel-card">
-        {_render_bookings(filtered_bookings)}
-    </div>
-    """)
+        filtered_bookings = [
+            b for b in bookings
+            if (
+                booking_filter == "All"
+                or b["status"].lower() == booking_filter.lower()
+            ) and (
+                booking_search.lower() in str(b["room_id"]).lower()
+                or booking_search.lower() in str(b["booking_id"]).lower()
+            )
+        ]
 
-    # Memory facts
-    st.html(f"""
-    <div class="panel-card">
-        <div class="panel-title">
-            <span class="panel-title-icon">🧠</span>
-            Memory Facts
-        </div>
-        {_render_facts(facts)}
-    </div>
-    """)
-
-    # Model analytics
-    if model_stats:
-        analytics_html = ""
-        for model, data in sorted(
-            model_stats.items(),
-            key=lambda item: item[1]["_last"],
-            reverse=True,
-        ):
-            calls = data["calls"]
-            average_ms = data["lat"] / calls if calls else 0
-            total_tokens = data["ptok"] + data["ctok"]
-            analytics_html += f"""
-            <div class="model-row">
-                <div class="model-name">{safe(model)}</div>
-                <div class="model-metrics">
-                    <div>{calls} calls</div>
-                    <div class="metric-blue">{total_tokens:,} tokens</div>
-                    <div class="metric-purple">{average_ms:.0f} ms avg.</div>
-                </div>
-            </div>
-            """
+        st.caption(f"Showing {len(filtered_bookings)} of {len(bookings)} recent bookings")
 
         st.html(f"""
         <div class="panel-card">
-            <div class="panel-title">
-                <span class="panel-title-icon">⚡</span>
-                Model Analytics
-                <span style="margin-left:auto;font-size:.72rem;
-                             color:#60A5FA;font-weight:600;">
-                    {total_calls} calls
-                </span>
-            </div>
-            {analytics_html}
-            <div class="small-note">
-                Source: logs/run.log<br>
-                Tokens = prompt + completion<br>
-                Latency = average milliseconds per call
-            </div>
-        </div>
-        """)
-    else:
-        st.html("""
-        <div class="panel-card">
-            <div class="panel-title">
-                <span class="panel-title-icon">⚡</span>
-                Model Analytics
-            </div>
-            <div class="empty-state">No model usage data yet.</div>
+            {_render_bookings(filtered_bookings)}
         </div>
         """)
 
-    # Debug expander
-    state = agent.state
-    with st.expander("⚙️ Advanced Debug Information", expanded=False):
-        st.json({
-            "turn": state.turn,
-            "pending": str(state.pending) if state.pending else None,
-            "slots": state.slots,
-        })
+        # Memory facts
+        st.html(f"""
+        <div class="panel-card">
+            <div class="panel-title">
+                <span class="panel-title-icon">🧠</span>
+                Memory Facts
+            </div>
+            {_render_facts(facts)}
+        </div>
+        """)
+
+        # Model analytics
+        if model_stats:
+            analytics_html = ""
+            for model, data in sorted(
+                model_stats.items(),
+                key=lambda item: item[1]["_last"],
+                reverse=True,
+            ):
+                calls = data["calls"]
+                average_ms = data["lat"] / calls if calls else 0
+                total_tokens = data["ptok"] + data["ctok"]
+                analytics_html += f"""
+                <div class="model-row">
+                    <div class="model-name">{safe(model)}</div>
+                    <div class="model-metrics">
+                        <div>{calls} calls</div>
+                        <div class="metric-blue">{total_tokens:,} tokens</div>
+                        <div class="metric-purple">{average_ms:.0f} ms avg.</div>
+                    </div>
+                </div>
+                """
+
+            st.html(f"""
+            <div class="panel-card">
+                <div class="panel-title">
+                    <span class="panel-title-icon">⚡</span>
+                    Model Analytics
+                    <span style="margin-left:auto;font-size:.72rem;
+                                 color:#60A5FA;font-weight:600;">
+                        {total_calls} calls
+                    </span>
+                </div>
+                {analytics_html}
+                <div class="small-note">
+                    Source: logs/run.log<br>
+                    Tokens = prompt + completion<br>
+                    Latency = average milliseconds per call
+                </div>
+            </div>
+            """)
+        else:
+            st.html("""
+            <div class="panel-card">
+                <div class="panel-title">
+                    <span class="panel-title-icon">⚡</span>
+                    Model Analytics
+                </div>
+                <div class="empty-state">No model usage data yet.</div>
+            </div>
+            """)
+
+        # Debug expander
+        state = agent.state
+        with st.expander("⚙️ Advanced Debug Information", expanded=False):
+            st.json({
+                "turn": state.turn,
+                "pending": str(state.pending) if state.pending else None,
+                "slots": state.slots,
+            })
