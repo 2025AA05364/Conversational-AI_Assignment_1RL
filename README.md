@@ -9,6 +9,7 @@ Conversational agent for an office facilities desk — room bookings, availabili
 |--------|----|-------|
 | Dinesh B M | 2025AA05364 | Task 1 (agent architecture), Task 2 (NLU) |
 | Twinkle Jhamb | 2025AA05367 | Task 1 (ReAct agent, tools, DB), Task 3 (confirmation gate, restart recovery) |
+| Mohammed Nihal Shareef | 2025AA05953 | Task 4 (LTM storage, retrieval strategies, conversation state, token budget) |
 
 ## File Map
 
@@ -38,6 +39,16 @@ Conversational agent for an office facilities desk — room bookings, availabili
 | `tests/test_agent.py` | Agent behaviour tests (16 cases) |
 | `tests/test_tools.py` | Tool unit tests (25 cases) |
 | `tests/test_restart.py` | Restart recovery tests (8 cases) |
+
+### Member 3 — Mohammed Nihal Shareef
+
+| File | Purpose |
+|------|---------|
+| `conversation.py` | ConversationState — unified short-term + LTM context for the agent |
+| `memory/short_term.py` | ShortTermMemory — sliding-window turn history with token tracking |
+| `memory/store.py` | MemoryStore — LTM persistence; keyword+recency retrieval (78% vs 33%) |
+| `tokens.py` | count_tokens(), TokenBudget — token counting and session budget management |
+| `tests/test_memory.py` | Memory tests: scope isolation, LTM accuracy benchmark, STM, token budget |
 
 ## Quick Start
 
