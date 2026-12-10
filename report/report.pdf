@@ -1,0 +1,153 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 4 0 R
+   /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3173 >>
+stream
+BT
+/F1 13 Tf
+50 800 Td
+(ServiceMate ? Technical Report  |  Group 110  |  V03) Tj
+0 -6 Td
+/F1 9 Tf
+0 -12 Td
+(Group 110  |  Variant V03  |  AIMLCZG521) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1. Overview) Tj
+0 -12 Td
+(   ServiceMate is a conversational office-facilities agent using a) Tj
+0 -12 Td
+(   ReAct \(Reason + Act\) loop with 6 tools, an NLU layer, a) Tj
+0 -12 Td
+(   confirmation gate, and long-term memory for a shared team account.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2. Evaluation Results) Tj
+0 -12 Td
+(   Scenarios tested : 12) Tj
+0 -12 Td
+(   ReAct accuracy   : 12/12 = 100%) Tj
+0 -12 Td
+(   Baseline accuracy: 8/12 = 67%) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(   Per-scenario breakdown:) Tj
+0 -12 Td
+(   S-001    check_availability         react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-002    check_availability         react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-003    book_room                  react=PASS  baseline=FAIL) Tj
+0 -12 Td
+(   S-004    book_room                  react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-005    list_bookings              react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-006    room_info                  react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-007    raise_ticket               react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-008    out_of_scope               react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-009    smalltalk                  react=PASS  baseline=PASS) Tj
+0 -12 Td
+(   S-010    book_room_multiturn        react=PASS  baseline=FAIL) Tj
+0 -12 Td
+(   S-011    recall_memory              react=PASS  baseline=FAIL) Tj
+0 -12 Td
+(   S-012    save_preference            react=PASS  baseline=FAIL) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3. LTM Retrieval Accuracy \(9-query benchmark, limit=3\)) Tj
+0 -12 Td
+(   keyword+recency strategy : 7/9 = 78%) Tj
+0 -12 Td
+(   recency_only strategy    : 3/9 = 33%) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4. NLU Accuracy \(24 test cases\)) Tj
+0 -12 Td
+(   Intent accuracy  : 24/24 = 100%) Tj
+0 -12 Td
+(   Entity coverage  : 10/10 = 100%) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(5. Test Suite) Tj
+0 -12 Td
+(   79/79 tests pass  \(pytest tests/\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(6. Task 5\(a\) ? Model Comparison \(NLU task, 6 probes\)) Tj
+0 -12 Td
+(   Backend           Accuracy   Avg latency   $/call) Tj
+0 -12 Td
+(   MockLLM            6/6 = 100%         0 ms  $0.000000) Tj
+0 -12 Td
+(   Gemini 3.5 FL      6/6 = 100%      5006 ms  $0.009888) Tj
+0 -12 Td
+(   Groq Qwen 3.8      6/6 = 100%       274 ms  $0.010155) Tj
+0 -12 Td
+(   Recommendation: Groq Qwen 3.8 \(100% accuracy, 18x faster than Gemini,) Tj
+0 -12 Td
+(                   96% cheaper than Gemini 2.5-Pro\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(7. Task 5\(b\)/\(c\) ? Optimisation + Monthly Cost) Tj
+0 -12 Td
+(   Workload: 1100 sessions/month \(50/day x 22 working days\)) Tj
+0 -12 Td
+(   Session token usage: 1954 tokens) Tj
+0 -12 Td
+(   BEFORE \(Gemini 2.5 Pro\):) Tj
+0 -12 Td
+(     $4.6738/session   $5141.12/month) Tj
+0 -12 Td
+(   AFTER  \(Groq ? Qwen 3.8-27B\):) Tj
+0 -12 Td
+(     $0.1759/session   $193.45/month) Tj
+0 -12 Td
+(   Cost reduction: 96.2%  \(quality maintained: 100% NLU accuracy\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(   See report/report_draft.md for the full technical report.) Tj
+ET
+
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica
+   /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000253 00000 n 
+0000003478 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+3578
+%%EOF

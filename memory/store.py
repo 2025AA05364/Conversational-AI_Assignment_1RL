@@ -90,11 +90,16 @@ class MemoryStore:
     # ── write ─────────────────────────────────────────────────────────────────
 
     def save(self, key: str, value: str, *, scope: str, source: str = "user") -> None:
-        """Insert a new fact.  scope must be 'shared' or 'private'."""
+        """Upsert a fact — replaces any existing fact with the same key+scope+member."""
         if scope not in ("shared", "private"):
             raise ValueError(f"scope must be 'shared' or 'private', got {scope!r}")
         mid = None if scope == "shared" else self._member_id
         now = datetime.utcnow().isoformat(timespec="seconds")
+        # Delete existing row for this key so the new value fully replaces it.
+        self._conn.execute(
+            "DELETE FROM memory_facts WHERE account_id=? AND member_id IS ? AND scope=? AND key=?",
+            (self._account_id, mid, scope, key),
+        )
         self._conn.execute(
             """
             INSERT INTO memory_facts

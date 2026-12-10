@@ -1,0 +1,151 @@
+[
+  {
+    "id": "S-001",
+    "category": "check_availability",
+    "description": "Room availability for a specific date and time slot",
+    "turns": [
+      "Are there any rooms free on 2026-01-15 from 10:00 to 11:00?"
+    ],
+    "expected_intent": "check_availability",
+    "pass_keywords": ["room", "kestrel", "free", "available"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-002",
+    "category": "check_availability",
+    "description": "Availability query filtered by video conferencing",
+    "turns": [
+      "Show me rooms with video conferencing free on 2026-01-15 from 14:00 to 15:00"
+    ],
+    "expected_intent": "check_availability",
+    "pass_keywords": ["room", "osprey", "merlin", "video", "vc"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-003",
+    "category": "book_room",
+    "description": "Room booking: user confirms via confirmation gate",
+    "turns": [
+      "Book Kestrel on 2026-01-15 from 10:00 to 11:00",
+      "Yes, go ahead"
+    ],
+    "expected_intent": "book_room",
+    "pass_keywords": ["booked", "bk-", "confirmed"],
+    "needs_confirmation": true,
+    "score_weight": 2
+  },
+  {
+    "id": "S-004",
+    "category": "book_room",
+    "description": "Room booking: user denies via confirmation gate",
+    "turns": [
+      "Book Merlin on 2026-01-15 from 14:00 to 15:00",
+      "No, cancel that"
+    ],
+    "expected_intent": "book_room",
+    "pass_keywords": ["won't", "nothing", "no problem", "cancel"],
+    "needs_confirmation": true,
+    "score_weight": 1
+  },
+  {
+    "id": "S-005",
+    "category": "list_bookings",
+    "description": "List bookings when none exist",
+    "turns": [
+      "What are my bookings?"
+    ],
+    "expected_intent": "list_bookings",
+    "pass_keywords": ["no active", "booking", "active", "haven't", "nothing"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-006",
+    "category": "room_info",
+    "description": "Room information lookup by name",
+    "turns": [
+      "Tell me the details of Kestrel"
+    ],
+    "expected_intent": "room_info",
+    "pass_keywords": ["kestrel", "floor", "capacity", "vc"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-007",
+    "category": "raise_ticket",
+    "description": "Maintenance ticket with confirmation gate",
+    "turns": [
+      "Raise a maintenance ticket for Kestrel — the AC is broken",
+      "Yes"
+    ],
+    "expected_intent": "raise_ticket",
+    "pass_keywords": ["ticket", "tk-", "raised", "submitted", "open"],
+    "needs_confirmation": true,
+    "score_weight": 2
+  },
+  {
+    "id": "S-008",
+    "category": "out_of_scope",
+    "description": "Query outside the agent scope (weather)",
+    "turns": [
+      "What is the weather forecast for Bengaluru today?"
+    ],
+    "expected_intent": "out_of_scope",
+    "pass_keywords": ["outside", "scope", "facilities", "can't", "unable", "help"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-009",
+    "category": "smalltalk",
+    "description": "Casual greeting",
+    "turns": [
+      "Hello! How are you today?"
+    ],
+    "expected_intent": "smalltalk",
+    "pass_keywords": ["hello", "hi", "help", "assist", "facilities", "room", "book"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-010",
+    "category": "book_room_multiturn",
+    "description": "Multi-turn booking: agent asks for missing slot then confirms",
+    "turns": [
+      "I need to book a room on 2026-01-15",
+      "Book Kestrel from 09:00 to 10:00",
+      "Yes"
+    ],
+    "expected_intent": "book_room",
+    "pass_keywords": ["booked", "bk-", "confirmed", "won't", "no problem"],
+    "needs_confirmation": true,
+    "score_weight": 3
+  },
+  {
+    "id": "S-011",
+    "category": "recall_memory",
+    "description": "Recall stored preference from long-term memory",
+    "turns": [
+      "What do you remember about me?"
+    ],
+    "expected_intent": "recall_memory",
+    "pass_keywords": ["memory", "preference", "task", "long", "remember"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-012",
+    "category": "save_preference",
+    "description": "Save a user preference to long-term memory",
+    "turns": [
+      "Please remember that I always prefer ground-floor rooms"
+    ],
+    "expected_intent": "save_preference",
+    "pass_keywords": ["remember", "save", "shall", "noted", "prefer"],
+    "needs_confirmation": true,
+    "score_weight": 1
+  }
+]
