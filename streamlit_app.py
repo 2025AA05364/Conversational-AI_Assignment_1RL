@@ -6,7 +6,7 @@ import sys
 import html
 import json
 from pathlib import Path
-from datetime import date
+from datetime import date, timedelta
 from collections import defaultdict
 
 # ── Package path ──────────────────────────────────────────────────────────────
@@ -514,6 +514,26 @@ h1, h2, h3, h4, p, label {
     background: #3B82F6 !important;
 }
 
+/* ── Back-to-home button ─────────────────────────────────────────────────── */
+[data-testid="stButton"][data-key="btn_back_home"] > button {
+    background: transparent !important;
+    color: #94A3B8 !important;
+    border: 1px solid #1E2D45 !important;
+    border-radius: 8px !important;
+    font-size: .78rem !important;
+    font-weight: 500 !important;
+    padding: 4px 12px !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    line-height: 1 !important;
+    transition: all .15s ease !important;
+}
+[data-testid="stButton"][data-key="btn_back_home"] > button:hover {
+    background: #111D2E !important;
+    color: #F1F5F9 !important;
+    border-color: #3B82F6 !important;
+}
+
 /* ── Quick actions ───────────────────────────────────────────────────────── */
 div[data-testid="stButton"] > button {
     border-radius: 9px !important;
@@ -871,6 +891,7 @@ def _render_facts(facts: list[dict]) -> str:
     return result
 
 
+@st.cache_data(ttl=5)
 def _get_model_stats() -> dict:
     log_path = ROOT / "logs" / "run.log"
 
@@ -942,13 +963,22 @@ with st.sidebar:
 
     st.markdown("##### 👤 SESSION CONFIGURATION")
 
+    # Auto-reset the stored session date if it drifted more than 1 day into the past
+    # (happens when an old hardcoded default or a previous day's value was persisted).
+    _stored = st.session_state.get("session_date")
+    if _stored is not None and isinstance(_stored, date) and _stored < date.today():
+        st.session_state["session_date"] = date.today()
+
+    _db_members = {
+        r["member_id"]: r["name"]
+        for r in _get_db_conn().execute(
+            "SELECT member_id, name FROM members ORDER BY member_id"
+        ).fetchall()
+    }
     member_id = st.selectbox(
         "Member",
-        options=["MEM-1", "MEM-2"],
-        format_func=lambda m: (
-            "👤 Aarav (MEM-1)" if m == "MEM-1"
-            else "👤 Diya (MEM-2)"
-        ),
+        options=list(_db_members.keys()),
+        format_func=lambda m: f"👤 {_db_members.get(m, m)} ({m})",
         key="member_select",
     )
 
@@ -961,7 +991,7 @@ with st.sidebar:
 
     session_date = st.date_input(
         "Session date",
-        value=date(2026, 1, 12),
+        value=date.today(),
         min_value=date(2025, 1, 1),
         max_value=date(2030, 12, 31),
         key="session_date",
@@ -1144,12 +1174,14 @@ with st.sidebar:
 
     st.divider()
 
-    st.html("""
+    _acct = _get_db_conn().execute("SELECT account_id, label FROM accounts LIMIT 1").fetchone()
+    _acct_label = f"{_acct['label']} · {_acct['account_id']}" if _acct else "ACC-100"
+    st.html(f"""
     <div style="text-align:center;padding:10px 0;
                 font-size:.67rem;line-height:1.9;color:#75879E;">
         <b style="color:#A7B7CC;">GROUP 110</b><br>
         AIMLCZG521<br>
-        Shared account · ACC-100<br>
+        {_acct_label}<br>
         <span style="color:#60A5FA;">● Private memory isolation enabled</span>
     </div>
     """)
@@ -1182,7 +1214,6 @@ st.html(f"""
     </div>
     <div class="header-meta">
         <div class="meta-pill">👤 <strong>{safe(member_name)}</strong></div>
-        <div class="meta-pill">📅 {safe(session_date)}</div>
         <div class="meta-pill">⚡ {safe(backend_label)}</div>
     </div>
 </div>
@@ -1191,7 +1222,7 @@ st.html(f"""
 
 # ── Data snapshots ────────────────────────────────────────────────────────────
 bookings = _bookings_snapshot(conn, member_id)
-facts = _memory_snapshot(conn, "ACC-100", member_id)
+facts = _memory_snapshot(conn, agent.account_id, member_id)
 model_stats = _get_model_stats()
 total_calls = sum(data["calls"] for data in model_stats.values())
 
@@ -1206,6 +1237,31 @@ chat_col, panel_col = st.columns([2.5, 1], gap="medium")
 
 # ── Chat section ──────────────────────────────────────────────────────────────
 with chat_col:
+
+    # Back button — only shown when a conversation is in progress
+    _active_history = st.session_state.get("history", [])
+    if _active_history:
+        import datetime as _dt
+        def _go_home():
+            h = st.session_state.get("history", [])
+            if h:
+                preview = next(
+                    (m["text"][:45] for m in h if m["role"] == "user"),
+                    "Conversation",
+                )
+                ts = _dt.datetime.now().strftime("%b %d, %H:%M")
+                past_list = st.session_state.setdefault("past_conversations", [])
+                conv_id = f"conv_{len(past_list)}"
+                past_list.insert(0, {
+                    "id": conv_id,
+                    "member_id": st.session_state.get("member_select"),
+                    "timestamp": ts,
+                    "preview": preview,
+                    "messages": list(h),
+                })
+            for key in ("agent", "agent_key", "history", "_pending_input"):
+                st.session_state.pop(key, None)
+        st.button("← Home", key="btn_back_home", on_click=_go_home)
 
     st.html("""
     <div class="section-heading">
@@ -1303,12 +1359,18 @@ with chat_col:
         </div>
         """)
 
+        _next_day = (session_date + timedelta(days=1)).strftime("%Y-%m-%d")
+        import datetime as _dt
+        _now_h = _dt.datetime.now().hour
+        _start_h = (_now_h + 1) % 24          # next full hour
+        _end_h   = (_start_h + 1) % 24
+        _slot    = f"{_start_h:02d}:00 to {_end_h:02d}:00"
         suggestions = [
-            ("🔍 Check rooms",   "Is any room free on 2026-01-20 from 10:00 to 11:00?"),
-            ("📅 Book Kestrel",  "Book Kestrel on 2026-01-20 from 10:00 to 11:00"),
+            ("🔍 Check rooms",   f"Is any room free on {_next_day} from {_slot}?"),
+            ("📅 Book Kestrel",  f"Book Kestrel on {_next_day} from {_slot}"),
             ("📋 My bookings",   "What are my bookings?"),
             ("🧠 My memory",     "What do you remember about me?"),
-            ("🔧 Raise ticket",  "The projector in Kestrel is broken"),
+            ("🔧 Raise ticket",  "I need to raise a maintenance ticket"),
         ]
 
         first_row  = st.columns(3)
@@ -1326,6 +1388,12 @@ with chat_col:
                     if missing_key:
                         st.toast("Please apply your API key in the sidebar.")
                     else:
+                        # Quick actions always start fresh — clear any stale pending
+                        ag = st.session_state.get("agent")
+                        if ag and ag.pending:
+                            from pending import pending_clear
+                            ag.pending = None
+                            pending_clear(ag.conn, ag.account_id, ag.member_id)
                         st.session_state.setdefault("history", []).append({
                             "role": "user", "text": message,
                         })

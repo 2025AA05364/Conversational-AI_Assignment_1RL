@@ -130,6 +130,12 @@ def call(
     from config import MODEL_CONFIGS
 
     resolved  = backend or os.getenv("SERVICEMATE_LLM", "mock")
+    # Accept short aliases from the Streamlit radio ("groq" / "gemini")
+    _ALIASES = {
+        "groq":   "groq-qwen",
+        "gemini": "gemini-3.5-flash-lite",
+    }
+    resolved  = _ALIASES.get(resolved, resolved)
     cfg       = MODEL_CONFIGS.get(resolved, {})
     provider  = cfg.get("provider", "local")
     model_id  = cfg.get("api_model_id", resolved)

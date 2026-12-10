@@ -17,12 +17,13 @@ import json
 import re
 import sqlite3
 import time
-import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 
-from mock_brain import llm_call
+from memory.store import MemoryStore
+from llm import call as llm_call
+from tools.base import ToolCtx, ToolError, ToolResult
+from tools.facilities import TOOLS
+from pending import pending_save as _pending_save, pending_load as _pending_load, pending_clear as _pending_clear
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # DATABASE
@@ -109,249 +110,6 @@ def seed(conn: sqlite3.Connection) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# TOOLS
-# ═══════════════════════════════════════════════════════════════════════════════
-
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_TIME_RE = re.compile(r"^\d{2}:\d{2}$")
-
-
-class ToolError(Exception):
-    """Bad input the agent should report to the user."""
-
-
-@dataclass
-class ToolCtx:
-    conn:         Any
-    account_id:   str
-    member_id:    str
-    session_date: str
-
-
-@dataclass
-class ToolResult:
-    ok:                   bool
-    message:              str
-    data:                 Any  = None
-    needs_confirmation:   bool = False
-    confirmation_preview: str  = ""
-
-
-# ── validators ────────────────────────────────────────────────────────────────
-
-def _vdate(d: str) -> str:
-    if not d or not _DATE_RE.match(d):
-        raise ToolError(f"date must be YYYY-MM-DD, got {d!r}")
-    try:
-        datetime.strptime(d, "%Y-%m-%d")
-    except ValueError:
-        raise ToolError(f"{d!r} is not a real date")
-    return d
-
-
-def _vtime(t: str, label: str) -> str:
-    if not t or not _TIME_RE.match(t):
-        raise ToolError(f"{label} must be HH:MM 24h, got {t!r}")
-    hh, mm = int(t[:2]), int(t[3:])
-    if not (0 <= hh < 24 and 0 <= mm < 60):
-        raise ToolError(f"{label} is not a valid time: {t!r}")
-    return t
-
-
-def _overlaps(conn, room_id, date, start, end) -> bool:
-    r = conn.execute(
-        "SELECT COUNT(*) c FROM bookings WHERE room_id=? AND date=? AND status='booked'"
-        " AND NOT (end <= ? OR start >= ?)", (room_id, date, start, end)).fetchone()
-    return r["c"] > 0
-
-
-def _idem(*parts) -> str:
-    return ":".join(str(p) for p in parts)
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-# ── read tools ────────────────────────────────────────────────────────────────
-
-def check_room_availability(ctx: ToolCtx, args: dict) -> ToolResult:
-    date  = _vdate(args.get("date", ""))
-    start = _vtime(args.get("start", ""), "start")
-    end   = _vtime(args.get("end",   ""), "end")
-    if start >= end:
-        raise ToolError("start must be before end")
-    cap   = int(args.get("capacity") or 1)
-    floor = args.get("floor")
-    vc    = bool(args.get("needs_vc", False))
-
-    q, p = "SELECT * FROM rooms WHERE capacity >= ?", [cap]
-    if floor:
-        q += " AND floor = ?";   p.append(str(floor))
-    if vc:
-        q += " AND has_vc = 1"
-    rooms = ctx.conn.execute(q, p).fetchall()
-    free  = [dict(r) for r in rooms
-             if not _overlaps(ctx.conn, r["room_id"], date, start, end)]
-    if not free:
-        return ToolResult(ok=True,
-                          message=f"No rooms free on {date} {start}–{end}.",
-                          data=[])
-    names = ", ".join(
-        f"{r['name']} (cap {r['capacity']}, fl {r['floor']})" for r in free)
-    return ToolResult(ok=True,
-                      message=f"{len(free)} room(s) free: {names}",
-                      data=free)
-
-
-def list_my_bookings(ctx: ToolCtx, _args: dict) -> ToolResult:
-    rows = ctx.conn.execute(
-        "SELECT b.*, r.name AS room_name FROM bookings b "
-        "JOIN rooms r ON r.room_id=b.room_id "
-        "WHERE b.member_id=? AND b.status='booked' ORDER BY b.date, b.start",
-        (ctx.member_id,)).fetchall()
-    data = [dict(r) for r in rows]
-    if not data:
-        return ToolResult(ok=True, message="You have no active bookings.", data=[])
-    desc = "; ".join(
-        f"{r['booking_id']}: {r['room_name']} {r['date']} {r['start']}–{r['end']}"
-        for r in data)
-    return ToolResult(ok=True, message=f"Your bookings: {desc}", data=data)
-
-
-def get_room_info(ctx: ToolCtx, args: dict) -> ToolResult:
-    name = (args.get("room") or "").strip()
-    if not name:
-        raise ToolError("room name required")
-    row = ctx.conn.execute(
-        "SELECT * FROM rooms WHERE lower(name)=lower(?)", (name,)).fetchone()
-    if not row:
-        return ToolResult(ok=False, message=f"No room named {name!r}.")
-    r = dict(row)
-    return ToolResult(ok=True,
-                      message=(f"{r['name']}: floor {r['floor']}, "
-                               f"cap {r['capacity']}, "
-                               f"VC={'yes' if r['has_vc'] else 'no'}"),
-                      data=r)
-
-
-# ── write tools ───────────────────────────────────────────────────────────────
-
-def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
-    room_name = (args.get("room") or "").strip()
-    date  = _vdate(args.get("date", ""))
-    start = _vtime(args.get("start", ""), "start")
-    end   = _vtime(args.get("end",   ""), "end")
-    if start >= end:
-        raise ToolError("start must be before end")
-    if not room_name:
-        raise ToolError("room name required")
-    room = ctx.conn.execute(
-        "SELECT * FROM rooms WHERE lower(name)=lower(?)", (room_name,)).fetchone()
-    if room is None:
-        raise ToolError(f"no room named {room_name!r}")
-
-    preview = f"Book {room['name']} on {date} {start}–{end} for you."
-    if not args.get("confirm"):
-        return ToolResult(ok=True, needs_confirmation=True,
-                          confirmation_preview=preview, message=preview)
-
-    key = _idem(ctx.member_id, "book", room["room_id"], date, start, end)
-    ex  = ctx.conn.execute(
-        "SELECT booking_id, status FROM bookings WHERE idem_key=?",
-        (key,)).fetchone()
-    if ex and ex["status"] == "booked":
-        return ToolResult(ok=True,
-                          message=f"Already booked ({ex['booking_id']}).",
-                          data={"booking_id": ex["booking_id"], "duplicate": True})
-    if _overlaps(ctx.conn, room["room_id"], date, start, end):
-        return ToolResult(ok=False,
-                          message=f"{room['name']} is no longer free for {date} {start}–{end}.")
-    bid = "BK-" + uuid.uuid4().hex[:8]
-    ctx.conn.execute(
-        "INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (bid, ctx.account_id, ctx.member_id, room["room_id"],
-         date, start, end, "booked", _now(), key))
-    ctx.conn.execute(
-        "INSERT INTO memory_events VALUES (NULL,?,?,?,?,?)",
-        (ctx.account_id, ctx.member_id, date, "booking",
-         f"Booked {room['name']} {start}–{end}"))
-    ctx.conn.commit()
-    return ToolResult(ok=True,
-                      message=f"Booked {room['name']} on {date} {start}–{end}. Ref {bid}.",
-                      data={"booking_id": bid})
-
-
-def cancel_booking(ctx: ToolCtx, args: dict) -> ToolResult:
-    bid = (args.get("booking_id") or "").strip()
-    if not bid:
-        raise ToolError("booking_id required")
-    row = ctx.conn.execute(
-        "SELECT * FROM bookings WHERE booking_id=? COLLATE NOCASE",
-        (bid,)).fetchone()
-    if row is None:
-        raise ToolError(f"no booking {bid!r}")
-    if row["member_id"] != ctx.member_id:
-        return ToolResult(ok=False, message=f"Booking {bid} is not yours.")
-    if row["status"] != "booked":
-        return ToolResult(ok=True,
-                          message=f"Booking {bid} is already {row['status']}.")
-    preview = f"Cancel booking {bid}."
-    if not args.get("confirm"):
-        return ToolResult(ok=True, needs_confirmation=True,
-                          confirmation_preview=preview, message=preview)
-    ctx.conn.execute(
-        "UPDATE bookings SET status='cancelled' WHERE booking_id=?",
-        (row["booking_id"],))
-    ctx.conn.commit()
-    return ToolResult(ok=True, message=f"Cancelled booking {bid}.",
-                      data={"booking_id": bid})
-
-
-def raise_maintenance_ticket(ctx: ToolCtx, args: dict) -> ToolResult:
-    location    = (args.get("location") or "").strip()
-    description = (args.get("description") or "").strip()
-    if not location:
-        raise ToolError("location required")
-    if len(description) < 3:
-        raise ToolError("please describe the issue (at least 3 chars)")
-    preview = f"Raise ticket for {location}: {description!r}."
-    if not args.get("confirm"):
-        return ToolResult(ok=True, needs_confirmation=True,
-                          confirmation_preview=preview, message=preview)
-    key = _idem(ctx.member_id, "ticket", location, description, ctx.session_date)
-    ex  = ctx.conn.execute(
-        "SELECT ticket_id FROM tickets WHERE idem_key=?", (key,)).fetchone()
-    if ex:
-        return ToolResult(ok=True,
-                          message=f"Ticket already open ({ex['ticket_id']}).",
-                          data={"ticket_id": ex["ticket_id"], "duplicate": True})
-    tid = "TK-" + uuid.uuid4().hex[:8]
-    ctx.conn.execute(
-        "INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?)",
-        (tid, ctx.account_id, ctx.member_id, location,
-         description, "open", _now(), key))
-    ctx.conn.execute(
-        "INSERT INTO memory_events VALUES (NULL,?,?,?,?,?)",
-        (ctx.account_id, ctx.member_id, ctx.session_date, "ticket",
-         f"Raised ticket for {location}"))
-    ctx.conn.commit()
-    return ToolResult(ok=True,
-                      message=f"Raised ticket {tid} for {location}.",
-                      data={"ticket_id": tid})
-
-
-TOOLS: dict[str, Any] = {
-    "check_room_availability":  check_room_availability,
-    "list_my_bookings":         list_my_bookings,
-    "get_room_info":            get_room_info,
-    "book_room":                book_room,
-    "cancel_booking":           cancel_booking,
-    "raise_maintenance_ticket": raise_maintenance_ticket,
-}
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # AGENT
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -399,34 +157,35 @@ class _MemoryStub:
         return 0
 
 
-# ── pending persistence ───────────────────────────────────────────────────────
+class _Memory:
+    """Conversation history + real LTM MemoryStore."""
 
-def _pending_save(conn, account_id, member_id, p: dict) -> None:
-    conn.execute(
-        "INSERT OR REPLACE INTO pending_actions VALUES (?,?,?,?,?,?,?,?)",
-        (account_id, member_id, p["kind"], p["description"],
-         p.get("tool"), json.dumps(p.get("args", {})),
-         json.dumps(p.get("payload", {})), _now()))
-    conn.commit()
+    def __init__(self, ltm: MemoryStore):
+        self._turns: list[dict] = []
+        self._ltm = ltm
 
+    def add(self, role: str, content: str) -> None:
+        self._turns.append({"role": role, "content": content})
+        if len(self._turns) > 20:
+            self._turns.pop(0)
 
-def _pending_load(conn, account_id, member_id) -> dict | None:
-    row = conn.execute(
-        "SELECT * FROM pending_actions WHERE account_id=? AND member_id=?",
-        (account_id, member_id)).fetchone()
-    if row is None:
-        return None
-    return {"kind": row["kind"], "description": row["description"],
-            "tool": row["tool"],
-            "args":    json.loads(row["args_json"]),
-            "payload": json.loads(row["payload_json"])}
+    def messages(self) -> list[dict]:
+        return list(self._turns)
 
+    def recall_text(self) -> str:
+        return self._ltm.recall_text()
 
-def _pending_clear(conn, account_id, member_id) -> None:
-    conn.execute(
-        "DELETE FROM pending_actions WHERE account_id=? AND member_id=?",
-        (account_id, member_id))
-    conn.commit()
+    def retrieve(self, query: str) -> list[dict]:
+        return self._ltm.retrieve(query)
+
+    def visible(self) -> list[dict]:
+        return self._ltm.visible()
+
+    def save(self, key: str, value: str, *, scope: str, **kw) -> None:
+        self._ltm.save(key, value, scope=scope, **kw)
+
+    def forget(self, key: str) -> int:
+        return self._ltm.forget(key)
 
 
 # ── agent class ───────────────────────────────────────────────────────────────
@@ -443,16 +202,16 @@ class Agent:
     def __init__(self, conn, *,
                  account_id:   str = "ACC-100",
                  member_id:    str = "MEM-1",
-                 session_date: str = "2026-01-15",
+                 session_date: str = "",
                  session_id:   str = "S-1"):
         self.conn         = conn
         self.account_id   = account_id
         self.member_id    = member_id
-        self.session_date = session_date
+        self.session_date = session_date or datetime.now(UTC).strftime("%Y-%m-%d")
         self.session_id   = session_id
         self.turn         = 0
         self.slots:  dict = {}
-        self.mem          = _MemoryStub()
+        self.mem          = _Memory(MemoryStore(conn, account_id, member_id))
         self.call_log: list[dict] = []
         self.pending: dict | None = _pending_load(conn, account_id, member_id)
         self._system_prompt = _load_prompt(2)
@@ -605,10 +364,10 @@ class Agent:
             self.pending = None
             _pending_clear(self.conn, self.account_id, self.member_id)
             if p["kind"] == "save_pref":
-                res = self.mem.save(p["payload"]["key"], p["payload"]["value"],
-                                    scope=p["payload"]["scope"])
+                self.mem.save(p["payload"]["key"], p["payload"]["value"],
+                              scope=p["payload"]["scope"])
                 self.slots.clear()
-                return f"Got it — I'll remember that ({res['action']})."
+                return "Got it — I'll remember that."
             result = self._run_tool(p["tool"], p["args"])
             self.slots.clear()
             if result and result.ok:

@@ -54,7 +54,7 @@ def check_room_availability(ctx: ToolCtx, args: dict) -> ToolResult:
             data=[],
         )
     names = ", ".join(
-        f"{r['name']} (cap {r['capacity']}, fl {r['floor']})" for r in free
+        f"{r['name']} (capacity {r['capacity']}, fl {r['floor']})" for r in free
     )
     return ToolResult(ok=True, message=f"{len(free)} room(s) free: {names}", data=free)
 
@@ -109,6 +109,8 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
     end   = _vtime(args.get("end",   ""), "end")
     if start >= end:
         raise ToolError("start must be before end")
+    if date < ctx.session_date:
+        raise ToolError(f"Cannot book a past date. Today is {ctx.session_date}.")
     if not room_name:
         raise ToolError("room name required")
     room = ctx.conn.execute(

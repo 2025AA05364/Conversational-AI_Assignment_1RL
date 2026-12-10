@@ -147,5 +147,137 @@
     "pass_keywords": ["remember", "save", "shall", "noted", "prefer"],
     "needs_confirmation": true,
     "score_weight": 1
+  },
+  {
+    "id": "S-013",
+    "category": "cancel_booking",
+    "description": "Cancel a booking with confirmation gate — ReAct confirms, Baseline skips confirmation so last turn is unknown-intent fallback",
+    "seed_sql": [
+      "INSERT INTO bookings VALUES ('BK-12345678','ACC-100','MEM-1','R-501','2026-01-15','10:00','11:00','booked','2026-01-15T10:00:00','idem-s013')"
+    ],
+    "turns": [
+      "Cancel booking BK-12345678",
+      "Yes"
+    ],
+    "expected_intent": "cancel_booking",
+    "pass_keywords": ["cancelled", "BK-12345678"],
+    "needs_confirmation": true,
+    "score_weight": 2
+  },
+  {
+    "id": "S-014",
+    "category": "cancel_booking_denied",
+    "description": "Cancel denied — ReAct asks first so user can say no; Baseline already cancelled on turn 1",
+    "seed_sql": [
+      "INSERT INTO bookings VALUES ('BK-99988877','ACC-100','MEM-1','R-502','2026-01-15','14:00','15:00','booked','2026-01-15T14:00:00','idem-s014')"
+    ],
+    "turns": [
+      "Cancel booking BK-99988877",
+      "No, keep it"
+    ],
+    "expected_intent": "cancel_booking",
+    "pass_keywords": ["won't", "no problem", "nothing", "cancel"],
+    "needs_confirmation": true,
+    "score_weight": 2
+  },
+  {
+    "id": "S-015",
+    "category": "check_availability_capacity",
+    "description": "Availability filtered by minimum room capacity (10 people)",
+    "turns": [
+      "Are there available rooms for 10 people on 2026-01-15 from 09:00 to 10:00?"
+    ],
+    "expected_intent": "check_availability",
+    "pass_keywords": ["osprey", "room", "free", "available"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-016",
+    "category": "check_availability_floor",
+    "description": "Availability filtered by floor number",
+    "turns": [
+      "Show available rooms on floor 6 on 2026-01-15 from 10:00 to 11:00"
+    ],
+    "expected_intent": "check_availability",
+    "pass_keywords": ["osprey", "kite", "room", "free"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-017",
+    "category": "raise_ticket_novel",
+    "description": "Maintenance ticket with novel phrasing (projector, not AC)",
+    "turns": [
+      "The projector in Merlin is not working",
+      "Yes"
+    ],
+    "expected_intent": "raise_ticket",
+    "pass_keywords": ["ticket", "tk-", "raised", "submitted", "open"],
+    "needs_confirmation": true,
+    "score_weight": 2
+  },
+  {
+    "id": "S-018",
+    "category": "out_of_scope_novel",
+    "description": "Out-of-scope query: weather",
+    "turns": [
+      "What is the weather today?"
+    ],
+    "expected_intent": "out_of_scope",
+    "pass_keywords": ["outside", "scope", "facilities", "can't", "unable", "help"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-019",
+    "category": "save_preference_shared",
+    "description": "Save a shared (account-level) preference — requires confirmation gate",
+    "turns": [
+      "Please remember our office address is Tower B Floor 5"
+    ],
+    "expected_intent": "save_preference",
+    "pass_keywords": ["remember", "save", "shall", "account", "shared", "prefer"],
+    "needs_confirmation": true,
+    "score_weight": 1
+  },
+  {
+    "id": "S-020",
+    "category": "list_bookings_with_data",
+    "description": "List bookings when at least one booking exists",
+    "seed_sql": [
+      "INSERT INTO bookings VALUES ('BK-LISTTEST','ACC-100','MEM-1','R-501','2026-01-15','09:00','10:00','booked','2026-01-15T09:00:00','idem-s020')"
+    ],
+    "turns": [
+      "What are my bookings?"
+    ],
+    "expected_intent": "list_bookings",
+    "pass_keywords": ["BK-LISTTEST", "kestrel", "09:00", "booking"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-021",
+    "category": "raise_ticket_missing_location",
+    "description": "Raise ticket without specifying room — agent must ask for location",
+    "turns": [
+      "There is a broken light"
+    ],
+    "expected_intent": "raise_ticket",
+    "pass_keywords": ["room", "area", "affected", "which", "where"],
+    "needs_confirmation": false,
+    "score_weight": 1
+  },
+  {
+    "id": "S-022",
+    "category": "check_availability_single_room",
+    "description": "Check if a specific named room is free",
+    "turns": [
+      "Is Harrier free on 2026-01-15 from 10:00 to 11:00?"
+    ],
+    "expected_intent": "check_availability",
+    "pass_keywords": ["harrier", "free", "available", "room"],
+    "needs_confirmation": false,
+    "score_weight": 1
   }
 ]

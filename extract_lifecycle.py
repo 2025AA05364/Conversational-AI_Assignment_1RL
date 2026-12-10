@@ -22,13 +22,15 @@ from __future__ import annotations
 
 import sys
 import os
+from datetime import date as _date, timedelta as _td
 sys.path.insert(0, os.path.dirname(__file__))
 
 from app import Agent, get_conn, reset_db, seed
-from mock_brain import detect_intent, extract_entities
+from mock_brain import detect_intent, extract_entities, _resolve_date
 
 SEP = "─" * 72
-SESSION_DATE = "2026-01-15"
+SESSION_DATE = _date.today().isoformat()
+_base        = _date.today()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -77,8 +79,8 @@ def run_lifecycle_demo() -> list[dict]:
     print("Scenario: check availability → book a room → list bookings → out-of-scope guard\n")
 
     turns = [
-        "Are there any rooms free on 2026-01-15 from 10am to 11am?",
-        "Book Kestrel on 2026-01-15 from 10:00 to 11:00",
+        f"Are there any rooms free on {SESSION_DATE} from 10am to 11am?",
+        f"Book Kestrel on {SESSION_DATE} from 10:00 to 11:00",
         "Yes, go ahead",
         "Actually, please list my bookings first",
         "What's the weather like today?",
@@ -113,8 +115,11 @@ def run_lifecycle_demo() -> list[dict]:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # (utterance, expected_intent, expected_entity_keys_subset)
+_fut5 = (_base + _td(days=5)).isoformat()   # a future date for explicit-date utterances
+_fut9 = (_base + _td(days=9)).isoformat()
+
 INTENT_CASES: list[tuple[str, str, list[str]]] = [
-    ("Are there any rooms free on 2026-01-20 from 10am to 11am?",
+    (f"Are there any rooms free on {_fut5} from 10am to 11am?",
      "check_availability", ["date", "start", "end"]),
     ("Is Kestrel available tomorrow from 2pm to 3pm?",
      "check_availability", ["date", "start", "end", "room"]),
@@ -122,7 +127,7 @@ INTENT_CASES: list[tuple[str, str, list[str]]] = [
      "check_availability", ["date", "start"]),
     ("Is there a free room?",
      "check_availability", []),
-    ("Book Merlin on 2026-01-16 from 14:00 to 16:00",
+    (f"Book Merlin on {_fut9} from 14:00 to 16:00",
      "book_room", ["room", "date", "start", "end"]),
     ("Reserve Osprey for 8 people on Wednesday 10am to 12pm",
      "book_room", ["room", "date", "start", "end", "capacity"]),
@@ -165,9 +170,9 @@ INTENT_CASES: list[tuple[str, str, list[str]]] = [
 ]
 
 ENTITY_CASES: list[tuple[str, dict]] = [
-    ("Book a room for tomorrow",                    {"date": "2026-01-16"}),
-    ("Is anything free the day after tomorrow?",    {"date": "2026-01-17"}),
-    ("Check availability on Wednesday",             {"date": "2026-01-21"}),
+    ("Book a room for tomorrow",                    {"date": (_base + _td(1)).isoformat()}),
+    ("Is anything free the day after tomorrow?",    {"date": (_base + _td(2)).isoformat()}),
+    ("Check availability on Wednesday",             {"date": _resolve_date("Wednesday", SESSION_DATE)}),
     ("Available at 2pm?",                           {"start": "14:00"}),
     ("From 09:00 to 11:30",                         {"start": "09:00", "end": "11:30"}),
     ("For 20 people with video conferencing",       {"capacity": 20, "needs_vc": True}),

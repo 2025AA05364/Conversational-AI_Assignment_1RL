@@ -54,6 +54,9 @@ def run_scenario(
     """
     reset_db(conn)
     seed(conn)
+    for sql in scenario.get("seed_sql", []):
+        conn.execute(sql)
+    conn.commit()
     agent = agent_class(
         conn,
         account_id=ACCOUNT_ID,

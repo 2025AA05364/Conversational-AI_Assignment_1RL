@@ -40,13 +40,25 @@ def pending_save(conn, account_id: str, member_id: str, p: dict) -> None:
 
 
 def pending_load(conn, account_id: str, member_id: str) -> dict | None:
-    """Load a pending action from the database; None if none exists."""
+    """Load a pending action from the database; None if none exists or is stale (>24 h)."""
     row = conn.execute(
         "SELECT * FROM pending_actions WHERE account_id=? AND member_id=?",
         (account_id, member_id),
     ).fetchone()
     if row is None:
         return None
+    # Discard pendings older than 24 hours — stale confirmations confuse fresh sessions.
+    try:
+        age_hours = (datetime.now(UTC) - datetime.fromisoformat(row["created_at"])).total_seconds() / 3600
+        if age_hours > 24:
+            conn.execute(
+                "DELETE FROM pending_actions WHERE account_id=? AND member_id=?",
+                (account_id, member_id),
+            )
+            conn.commit()
+            return None
+    except Exception:
+        pass
     return {
         "kind":        row["kind"],
         "description": row["description"],

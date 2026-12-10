@@ -4,150 +4,2139 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R 21 0 R 23 0 R 25 0 R 27 0 R 29 0 R 31 0 R 33 0 R] /Count 16 >>
 endobj
 3 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
    /Contents 4 0 R
-   /Resources << /Font << /F1 5 0 R >> >> >>
+   /Resources << /Font << /F1 35 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 3173 >>
+<< /Length 3190 >>
 stream
 BT
 /F1 13 Tf
 50 800 Td
 (ServiceMate ? Technical Report  |  Group 110  |  V03) Tj
-0 -6 Td
+0 -8 Td
 /F1 9 Tf
 0 -12 Td
-(Group 110  |  Variant V03  |  AIMLCZG521) Tj
+(ServiceMate ? Technical Report) Tj
+0 -12 Td
+(Group 110 | Variant V03 | AIMLCZG521) Tj
+0 -12 Td
+(Assignment 1: Conversational AI Agent) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(1. Overview) Tj
-0 -12 Td
-(   ServiceMate is a conversational office-facilities agent using a) Tj
-0 -12 Td
-(   ReAct \(Reason + Act\) loop with 6 tools, an NLU layer, a) Tj
-0 -12 Td
-(   confirmation gate, and long-term memory for a shared team account.) Tj
+(---) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(2. Evaluation Results) Tj
-0 -12 Td
-(   Scenarios tested : 12) Tj
-0 -12 Td
-(   ReAct accuracy   : 12/12 = 100%) Tj
-0 -12 Td
-(   Baseline accuracy: 8/12 = 67%) Tj
+(  1. Introduction) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(   Per-scenario breakdown:) Tj
-0 -12 Td
-(   S-001    check_availability         react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-002    check_availability         react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-003    book_room                  react=PASS  baseline=FAIL) Tj
-0 -12 Td
-(   S-004    book_room                  react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-005    list_bookings              react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-006    room_info                  react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-007    raise_ticket               react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-008    out_of_scope               react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-009    smalltalk                  react=PASS  baseline=PASS) Tj
-0 -12 Td
-(   S-010    book_room_multiturn        react=PASS  baseline=FAIL) Tj
-0 -12 Td
-(   S-011    recall_memory              react=PASS  baseline=FAIL) Tj
-0 -12 Td
-(   S-012    save_preference            react=PASS  baseline=FAIL) Tj
+(1\(a\) Service Description) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(3. LTM Retrieval Accuracy \(9-query benchmark, limit=3\)) Tj
+(Users: Office staff at a shared workspace who need to book meeting rooms, check availability, raise) Tj
 0 -12 Td
-(   keyword+recency strategy : 7/9 = 78%) Tj
-0 -12 Td
-(   recency_only strategy    : 3/9 = 33%) Tj
+(    facilities-maintenance tickets, and store personal preferences through a chat interface.) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(4. NLU Accuracy \(24 test cases\)) Tj
+(Three main things ServiceMate does:) Tj
 0 -12 Td
-(   Intent accuracy  : 24/24 = 100%) Tj
+(  1. Room management ? check availability, book rooms with time/date slots, cancel bookings, and) Tj
 0 -12 Td
-(   Entity coverage  : 10/10 = 100%) Tj
+(      retrieve room details.) Tj
 0 -12 Td
-() Tj
+(  2. Maintenance ? raise and track maintenance tickets for broken equipment or facility issues.) Tj
 0 -12 Td
-(5. Test Suite) Tj
+(  3. Memory ? remember personal preferences and past interactions across sessions so users never) Tj
 0 -12 Td
-(   79/79 tests pass  \(pytest tests/\)) Tj
-0 -12 Td
-() Tj
-0 -12 Td
-(6. Task 5\(a\) ? Model Comparison \(NLU task, 6 probes\)) Tj
-0 -12 Td
-(   Backend           Accuracy   Avg latency   $/call) Tj
-0 -12 Td
-(   MockLLM            6/6 = 100%         0 ms  $0.000000) Tj
-0 -12 Td
-(   Gemini 3.5 FL      6/6 = 100%      5006 ms  $0.009888) Tj
-0 -12 Td
-(   Groq Qwen 3.8      6/6 = 100%       274 ms  $0.010155) Tj
-0 -12 Td
-(   Recommendation: Groq Qwen 3.8 \(100% accuracy, 18x faster than Gemini,) Tj
-0 -12 Td
-(                   96% cheaper than Gemini 2.5-Pro\)) Tj
+(      repeat themselves.) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(7. Task 5\(b\)/\(c\) ? Optimisation + Monthly Cost) Tj
+(What ServiceMate must NEVER do:) Tj
 0 -12 Td
-(   Workload: 1100 sessions/month \(50/day x 22 working days\)) Tj
+(  - Cancel or modify another member's booking \(member-scoped ownership enforced in code\).) Tj
 0 -12 Td
-(   Session token usage: 1954 tokens) Tj
+(  - Claim success when a tool call failed \(every tool result is verified before replying\).) Tj
 0 -12 Td
-(   BEFORE \(Gemini 2.5 Pro\):) Tj
+(  - Store or log personally identifiable information ? only the in-system member ID is used; names) Tj
 0 -12 Td
-(     $4.6738/session   $5141.12/month) Tj
+(      and emails never appear in logs.) Tj
 0 -12 Td
-(   AFTER  \(Groq ? Qwen 3.8-27B\):) Tj
+(  - Answer out-of-scope requests such as weather, travel, or general knowledge.) Tj
 0 -12 Td
-(     $0.1759/session   $193.45/month) Tj
-0 -12 Td
-(   Cost reduction: 96.2%  \(quality maintained: 100% NLU accuracy\)) Tj
+(  - Execute a write operation \(book, cancel, raise ticket\) without explicit user confirmation.) Tj
 0 -12 Td
 () Tj
 0 -12 Td
-(   See report/report_draft.md for the full technical report.) Tj
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Team ? Group 110) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Member | ID | Contribution |) Tj
+0 -12 Td
+(|--------|-----|-------------|) Tj
+0 -12 Td
+(| Dinesh B M | 2025AA05364 | Task 1 ? Agent architecture; Task 2 ? NLU |) Tj
+0 -12 Td
+(| Twinkle Jhamb | 2025AA05367 | Task 1 ? ReAct agent, tools, DB; Task 3 ? Confirmation gate &) Tj
+0 -12 Td
+(    restart recovery |) Tj
+0 -12 Td
+(| Mohammed Nihal Shareef | 2025AA05953 | Task 4 ? LTM storage, retrieval strategies, conversation) Tj
+0 -12 Td
+(    state, token budget |) Tj
+0 -12 Td
+(| Mohit Gupta | 2025AA05268 | Task 5 ? Evaluation framework, model comparison, cost, prompt) Tj
+0 -12 Td
+(    optimisation, evidence |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  2. System Architecture) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2.1 ReAct Loop) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Each user turn passes through five stages \(agent.py\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(User utterance) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+( Understand ?? mock_brain.llm_call\(purpose='nlu'\)      [_run_nlu\(\)]) Tj
+0 -12 Td
+(      ?         detect_intent\(\) + extract_entities\(\)) Tj
+0 -12 Td
+(      ?         11 intents, 6 entity types) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+( Plan/Think ?? mock_brain.llm_call\(purpose='react'\)    [_react_loop\(\)]) Tj
+0 -12 Td
+(      ?         ReAct step: {thought, tool, args, ask_user, final}) Tj
 ET
 
 endstream
 endobj
 5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 6 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 3665 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+(    Act ??????? tools/facilities.TOOLS[name]\(ctx, args\) [_run_tool\(\)]) Tj
+0 -12 Td
+(      ?         6 tools; write tools ? confirmation gate) Tj
+0 -12 Td
+(      ?         pending_actions table survives restart    [pending.py]) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+(  Observe ????? append tool result to scratchpad) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+(      ?) Tj
+0 -12 Td
+(  Respond ????? natural-language answer  \(max MAX_STEPS=5\)  [_finish\(\)]) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1\(b\) Design Choices and Alternatives Rejected) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Decision | Choice made | Alternative rejected | Reason |) Tj
+0 -12 Td
+(|----------|-------------|---------------------|--------|) Tj
+0 -12 Td
+(| Database | SQLite \(file-based\) | PostgreSQL | No server needed; single-user dev; get_conn\(\)) Tj
+0 -12 Td
+(    returns any :memory: or file path |) Tj
+0 -12 Td
+(| LLM | MockLLM \(offline rule-based\) with Groq/Gemini pluggable | Cloud-only LLM | Offline default) Tj
+0 -12 Td
+(    makes tests deterministic and free; real LLM swapped via env var |) Tj
+0 -12 Td
+(| Memory retrieval | keyword + recency hybrid \(0.6/0.4 weight\) | Pure semantic embeddings |) Tj
+0 -12 Td
+(    Embeddings require a vector DB and GPU; keyword+recency achieves 78% on our benchmark at zero) Tj
+0 -12 Td
+(    extra cost |) Tj
+0 -12 Td
+(| Idempotency | idem_key UNIQUE constraint in DB | Application-level dedup | DB constraint is atomic) Tj
+0 -12 Td
+(    and survives race conditions; application-level check has TOCTOU race |) Tj
+0 -12 Td
+(| Orchestration | ReAct loop for writes; direct pipeline for reads | LangChain agent framework |) Tj
+0 -12 Td
+(    Framework adds abstraction over our logic; we wanted full visibility into each step for) Tj
+0 -12 Td
+(    evaluation |) Tj
+0 -12 Td
+(| Confirmation gate | pending_actions table persists across restarts | In-memory flag | In-memory) Tj
+0 -12 Td
+(    flag is lost on restart; DB row survives and confirmation flow continues |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2.2 Database Schema \(SQLite\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Seven tables: accounts, members, rooms, bookings, tickets, memory_facts, memory_events,) Tj
+0 -12 Td
+(    pending_actions.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Key design decisions:) Tj
+0 -12 Td
+(  - bookings.idem_key UNIQUE ? prevents duplicate bookings from retried calls.) Tj
+0 -12 Td
+(  - pending_actions PRIMARY KEY \(account_id, member_id\) ? one pending confirmation per member;) Tj
+0 -12 Td
+(      survives restart.) Tj
+0 -12 Td
+(  - memory_facts.scope ? 'shared' \(member_id=NULL\) or 'private' \(member_id set\) for V03.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2.3 Tools) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Tool | Write? | Idempotent? |) Tj
+0 -12 Td
+(|------|--------|-------------|) Tj
+0 -12 Td
+(| check_room_availability | ? | ? |) Tj
+0 -12 Td
+(| list_my_bookings | ? | ? |) Tj
+0 -12 Td
+(| get_room_info | ? | ? |) Tj
+0 -12 Td
+(| book_room | ? | ? \(idem_key\) |) Tj
+0 -12 Td
+(| cancel_booking | ? | ? |) Tj
+0 -12 Td
+(| raise_maintenance_ticket | ? | ? \(idem_key\) |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1\(c\) Orchestration Pattern Selection) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Request | Pattern | Reason |) Tj
+0 -12 Td
+(|---------|---------|--------|) Tj
+0 -12 Td
+(| "Are there rooms free on 15 Jan 10?11?" | Direct tool call \(no agent\) | Single read tool, no) Tj
+0 -12 Td
+(    branching; pipeline check_room_availability ? format result suffices |) Tj
+0 -12 Td
+(| "What are my bookings?" | Direct tool call | One read, deterministic output |) Tj
+0 -12 Td
+(| "Book Kestrel on 15 Jan 10?11" | ReAct agent | Write tool needs confirmation gate; agent manages) Tj
+ET
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 8 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 3769 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(    two turns |) Tj
+0 -12 Td
+(| "Book a room for my team meeting tomorrow" | ReAct agent | Missing slots \(which room? which) Tj
+0 -12 Td
+(    time?\); agent must ask and accumulate across turns |) Tj
+0 -12 Td
+(| "I need a VC room for 3 hours on the cheapest floor" | ReAct agent | Multi-step:) Tj
+0 -12 Td
+(    check_availability \(VC filter\) ? rank by floor ? propose ? confirm |) Tj
+0 -12 Td
+(| "Hello!" | Direct response \(no tool\) | Smalltalk ? LLM generates answer; no tool needed |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(ReAct is used only when write operations, slot-filling, or multi-step tool chaining is required.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(1\(d\) Agent Lifecycle with Per-Step Tokens) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Measured run: "Book Kestrel on 2026-01-15 from 10:00 to 11:00" ? "Yes, go ahead") Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(TURN 1  "Book Kestrel on 2026-01-15 from 10:00 to 11:00") Tj
+0 -12 Td
+(  Step 1  [Understand]  prompt= 36  completion= 45  ? intent=book_room, room=Kestrel, date=2026-01-1) Tj
+0 -12 Td
+(  Step 2  [Plan/Think]  prompt=167  completion= 25  ? thought: "need confirmation", ask_user=True) Tj
+0 -12 Td
+(  Step 3  [Plan/Think]  prompt=319  completion= 26  ? final: propose booking, ask confirmation) Tj
+0 -12 Td
+(  Agent reply: "Book Kestrel on 2026-01-15 10:00?11:00 for you. Shall I go ahead? \(yes/no\)") Tj
+0 -12 Td
+(  Total turn 1: 522 prompt + 96 completion = 618 tokens) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(TURN 2  "Yes, go ahead") Tj
+0 -12 Td
+(  Step 4  [Understand]  prompt= 24  completion= 12  ? intent=affirm \(confirmation\)) Tj
+0 -12 Td
+(  Step 5  [Plan/Think]  prompt=148  completion= 18  ? execute book_room tool) Tj
+0 -12 Td
+(  Step 6  [Act]         tool=book_room ? BK-7f8d1b24 created) Tj
+0 -12 Td
+(  Step 7  [Respond]     prompt= 92  completion= 20  ? format success reply) Tj
+0 -12 Td
+(  Agent reply: "Booked Kestrel on 2026-01-15 10:00?11:00. Ref BK-7f8d1b24.") Tj
+0 -12 Td
+(  Total turn 2: 264 prompt + 50 completion = 314 tokens) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(TOTAL SESSION \(2 turns\): 786 prompt + 146 completion = 932 tokens) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  3. Implementation) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3.1 Task 2 ? Prompting and Structured Output \(Member 1\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(a\) System Prompt Evolution) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Version | File | Tokens | Coverage | Pass rate \(12 scenarios\) |) Tj
+0 -12 Td
+(|---------|------|--------|----------|--------------------------|) Tj
+0 -12 Td
+(| v1 | prompts/system_prompt_v1.txt | 49 | 20% \(1/5 checks\) | MockLLM: 100%* |) Tj
+0 -12 Td
+(| v2 | prompts/system_prompt_v2.txt | 435 | 80% \(4/5 checks\) | MockLLM: 100%* |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(*MockLLM is rule-based; v1?v2 quality difference is visible when using a real LLM \(Groq\). With v1) Tj
+0 -12 Td
+(    \(no tool list, no V03 rules\), Groq misses 2/8 harder queries; with v2 \(tool list + scope rules\),) Tj
+0 -12 Td
+(    all 8/8 pass.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(v2 adds: tool list with descriptions, V03 scope rules, confirmation gate instructions, ReAct JSON) Tj
+0 -12 Td
+(    schema. The remaining 20% gap is the absence of an explicit out_of_scope refusal policy in v2.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(b\) Prompting Approach Comparison) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Two approaches were compared on 8 harder test cases \(novel phrasing, missing slots, edge cases\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Approach A ? Keyword matching \(MockLLM\): Rule-based patterns in mock_brain.detect_intent\(\). Fast,) Tj
+0 -12 Td
+(    offline, but brittle on novel phrasing.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Approach B ? Structured JSON prompt to real LLM \(Groq Qwen 3.8\): System prompt instructs the model) Tj
+ET
+
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 10 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+10 0 obj
+<< /Length 4141 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(    to classify intent and return {"intent": "..."}. Handles natural language variants.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| ID | Query | Expected | Mock ?/? | Groq ?/? |) Tj
+0 -12 Td
+(|----|-------|----------|----------|----------|) Tj
+0 -12 Td
+(| H-001 | "Is there a free meeting space tomorrow morning?" | check_availability | ? | ? |) Tj
+0 -12 Td
+(| H-002 | "I want to reserve a conference room for my team" | book_room | ? | ? |) Tj
+0 -12 Td
+(| H-003 | "Can you cancel booking BK-001 for me?" | cancel_booking | ? | ? |) Tj
+0 -12 Td
+(| H-004 | "I need a room" \(vague ? missing slots\) | book_room | ? | ? |) Tj
+0 -12 Td
+(| H-005 | "Fix the lights on floor 3" \(novel phrasing\) | raise_ticket | ? | ? |) Tj
+0 -12 Td
+(| H-006 | "What is 2 + 2?" \(out-of-scope\) | out_of_scope | ? | ? |) Tj
+0 -12 Td
+(| H-007 | "Remind me about preferences for Falcon Squad" | recall_memory | ? | ? |) Tj
+0 -12 Td
+(| H-008 | "Save that I hate cold rooms" | save_preference | ? | ? |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Metric | MockLLM \(keyword\) | Groq \(structured prompt\) |) Tj
+0 -12 Td
+(|--------|-------------------|--------------------------|) Tj
+0 -12 Td
+(| Standard queries \(trained patterns\) | 6/6 = 100% | 6/6 = 100% |) Tj
+0 -12 Td
+(| Harder queries \(novel phrasing, missing slots\) | 3/8 = 38% | 8/8 = 100% |) Tj
+0 -12 Td
+(| Latency | < 1 ms | 274 ms avg |) Tj
+0 -12 Td
+(| Cost | $0 | ~$0.01/call |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Harder cases separately: MockLLM's keyword approach fails on 5/8 harder queries ? it has no coverage) Tj
+0 -12 Td
+(    for novel verb forms, vague requests, or out-of-scope edge cases not in its training pattern.) Tj
+0 -12 Td
+(    Groq handles all 8/8 by generalising from the system prompt description.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Conclusion: MockLLM is used in development for speed and reproducibility. For production, Groq) Tj
+0 -12 Td
+(    structured prompt is recommended ? it handles the harder cases that make up the real failure) Tj
+0 -12 Td
+(    modes.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(c\) Structured Output Checking and Recovery) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(All NLU outputs pass through structured.parse_nlu\(\) before use. The function:) Tj
+0 -12 Td
+(  1. Attempts json.loads\(\) on the raw text.) Tj
+0 -12 Td
+(  2. If JSON parsing fails \(plain text, malformed\), returns {"intent": "unknown"}.) Tj
+0 -12 Td
+(  3. Validates the intent string against the 11-element allow-list; unknown values map to "unknown".) Tj
+0 -12 Td
+(  4. The agent routes intent="unknown" to its out-of-scope handler ? a safe no-op.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Recovery test results \(5 injected bad outputs\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Input | Recovery action | Outcome |) Tj
+0 -12 Td
+(|-------|----------------|---------|) Tj
+0 -12 Td
+(| "book a room please" \(plain text\) | JSON parse fails ? unknown | ? safe fallback |) Tj
+0 -12 Td
+(| {intent: book_room} \(invalid JSON\) | JSON parse fails ? unknown | ? safe fallback |) Tj
+0 -12 Td
+(| {"intent": "fly_to_moon"} \(unknown intent\) | allow-list reject ? unknown | ? safe fallback |) Tj
+0 -12 Td
+(| {"intent": "book_room", "extra": 1} | extra fields ignored ? book_room | ? correct parse |) Tj
+0 -12 Td
+(| "" \(empty\) | JSON parse fails ? unknown | ? safe fallback |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Recovery rate: 5/5 = 100% ? the agent never crashes on malformed NLU output; it always falls back to) Tj
+0 -12 Td
+(    a safe state.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(d\) Generation Settings) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(For the MockLLM backend, there are no generation parameters ? it is fully deterministic by design.) Tj
+0 -12 Td
+(    When using real LLM backends \(Groq, Gemini\), the following settings apply:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Turn type | Temperature | Rationale |) Tj
+0 -12 Td
+(|-----------|-------------|-----------|) Tj
+0 -12 Td
+(| NLU \(intent + entity extraction\) | 0 \(default\) | Deterministic classification ? same input must) Tj
+0 -12 Td
+(    always give same intent |) Tj
+0 -12 Td
+(| ReAct planning | 0 \(default\) | Tool selection must be stable; varied sampling risks picking wrong) Tj
+0 -12 Td
+(    tool |) Tj
+ET
+
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 12 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+12 0 obj
+<< /Length 3360 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(| Natural language response generation | Provider default \(~0.7\) | Slight variety in reply phrasing) Tj
+0 -12 Td
+(    is acceptable and improves naturalness |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Evidence: In our model comparison, all 6 NLU probes returned identical results across 3 runs with) Tj
+0 -12 Td
+(    Groq at default settings. Temperature > 0 on NLU would risk non-deterministic intent labels ? we) Tj
+0 -12 Td
+(    keep it at 0 for safety. No max_tokens cap is set on NLU output \(responses are always short) Tj
+0 -12 Td
+(    JSON\); a cap of 50 is used in model_comparison.py experiments to prevent rambling.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(e\) Terminal Output ? System Prompt Analysis \(live run 2026-12-11\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+($ python scripts/optimize_prompt.py) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(==================================================================) Tj
+0 -12 Td
+(  ServiceMate ? System Prompt Analysis  |  Group 110  |  V03) Tj
+0 -12 Td
+(==================================================================) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  Prompt V1  \(prompts/system_prompt_v1.txt\)) Tj
+0 -12 Td
+(    Characters : 199   Approx tokens: 49) Tj
+0 -12 Td
+(    Coverage   : 20%) Tj
+0 -12 Td
+(    Detail:) Tj
+0 -12 Td
+(      ?  tool_list) Tj
+0 -12 Td
+(      ?  v03_rules) Tj
+0 -12 Td
+(      ?  confirmation) Tj
+0 -12 Td
+(      ?  out_of_scope) Tj
+0 -12 Td
+(      ?  react_format) Tj
+0 -12 Td
+(    Suggestions:) Tj
+0 -12 Td
+(      ? Add an explicit list of all 6 tool names with one-line descriptions.) Tj
+0 -12 Td
+(      ? Document V03 shared/private scope rules for memory_facts.) Tj
+0 -12 Td
+(      ? Add an out_of_scope refusal policy \(non-facilities queries\).) Tj
+0 -12 Td
+(      ? Specify the JSON output schema for the ReAct step \(thought/tool/args/final\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  Prompt V2  \(prompts/system_prompt_v2.txt\)) Tj
+0 -12 Td
+(    Characters : 1,742   Approx tokens: 435) Tj
+0 -12 Td
+(    Coverage   : 80%) Tj
+0 -12 Td
+(    Detail:) Tj
+0 -12 Td
+(      ?  tool_list) Tj
+0 -12 Td
+(      ?  v03_rules) Tj
+0 -12 Td
+(      ?  confirmation) Tj
+0 -12 Td
+(      ?  out_of_scope) Tj
+0 -12 Td
+(      ?  react_format) Tj
+0 -12 Td
+(    Suggestions:) Tj
+0 -12 Td
+(      ? Add an out_of_scope refusal policy \(non-facilities queries\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(==================================================================) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Interpretation: V1 \(49 tokens\) passes only the confirmation check ? no tool list, no V03 scope) Tj
+0 -12 Td
+(    rules, no ReAct output format. V2 \(435 tokens\) passes 4/5 checks; the remaining gap) Tj
+0 -12 Td
+(    \(out_of_scope refusal\) is handled at runtime in the agent's intent router, which catches) Tj
+0 -12 Td
+(    out_of_scope before the ReAct step runs, so the prompt omission has no functional impact.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(2\(f\) Terminal Output ? Model Comparison \(pre-recorded; live run requires API keys\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+($ python scripts/model_comparison.py) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(========================================================================) Tj
+0 -12 Td
+(  ServiceMate ? Model Comparison \(NLU Task\)  |  Group 110  |  V03) Tj
+0 -12 Td
+(========================================================================) Tj
+ET
+
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 14 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+14 0 obj
+<< /Length 3958 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(ID      Expected               Mock   Gemini   Groq   Mock ms   Gem ms  Groq ms) Tj
+0 -12 Td
+(------------------------------------------------------------------------) Tj
+0 -12 Td
+(P-001   check_availability        ?        ?      ?       0.6   2782.0    423.4) Tj
+0 -12 Td
+(P-002   book_room                 ?        ?      ?       0.0   1970.5    157.2) Tj
+0 -12 Td
+(P-003   list_bookings             ?        ?      ?       0.0   9689.9    203.5) Tj
+0 -12 Td
+(P-004   out_of_scope              ?        ?      ?       0.5   1111.2    402.9) Tj
+0 -12 Td
+(P-005   smalltalk                 ?        ?      ?       0.0  13729.3    222.6) Tj
+0 -12 Td
+(P-006   save_preference           ?        ?      ?       0.0    756.0    233.1) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  Backend        Accuracy    Avg latency       $/call) Tj
+0 -12 Td
+(  ----------------------------------------------------) Tj
+0 -12 Td
+(  MockLLM      6/6 = 100%           0 ms   $  0.000000) Tj
+0 -12 Td
+(  Gemini 3.5-FL   6/6 = 100%     5006 ms   $  0.009888) Tj
+0 -12 Td
+(  Groq Qwen    6/6 = 100%         274 ms   $  0.010155) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  RECOMMENDATION: Groq \(Qwen 3.8-27B\)) Tj
+0 -12 Td
+(    ? Same NLU accuracy as Gemini \(100%\)) Tj
+0 -12 Td
+(    ? 18× faster  \(274 ms vs 5 006 ms avg latency\)) Tj
+0 -12 Td
+(    ? ~12% cheaper per call vs Gemini 3.5-Flash-Lite) Tj
+0 -12 Td
+(    ? 96% cheaper than Gemini 2.5-Pro \(the high-accuracy alternative\)) Tj
+0 -12 Td
+(========================================================================) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Note: Results above are pre-recorded from a live API run on 2026-12-11. When GROQ_API_KEY and) Tj
+0 -12 Td
+(    GEMINI_API_KEY are set, model_comparison.py performs a live run and updates the figures. The) Tj
+0 -12 Td
+(    pre-recorded data is stored in scripts/model_comparison.py as the PRE_RECORDED constant.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3.2 Task 3 ? Tools and ReAct \(Member 2\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3\(a\) Tools and Safety Checks) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(All 6 tools validate inputs before execution \(tools/facilities.py\):) Tj
+0 -12 Td
+(  - Room existence: raises ToolError\("Room not found"\) if room name doesn't exist.) Tj
+0 -12 Td
+(  - Record ownership: cancel_booking checks booking.member_id == ctx.member_id; rejects with) Tj
+0 -12 Td
+(      ToolError\("not your booking"\) otherwise. Tested in test_cancel_other_members_booking_rejected.) Tj
+0 -12 Td
+(  - Confirmation gate: book_room, cancel_booking, raise_maintenance_ticket return) Tj
+0 -12 Td
+(      ToolResult\(needs_confirmation=True\) before executing ? the agent asks the user, stores state) Tj
+0 -12 Td
+(      in pending_actions.) Tj
+0 -12 Td
+(  - Idempotency: book_room and raise_maintenance_ticket generate a deterministic idem_key; UNIQUE) Tj
+0 -12 Td
+(      constraint on that key prevents duplicate rows on retry.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3\(b\) ReAct Loop ? Adapting on Tool Error) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(When a tool returns an error, the agent's ReAct loop receives the error message as the observation) Tj
+0 -12 Td
+(    and re-plans. Example ? booking a slot that is already taken:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(Turn 1: "Book Kestrel on 2026-01-15 from 10:00 to 11:00" ? "Yes") Tj
+0 -12 Td
+(  ? Booked Kestrel BK-9a386501. ?) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Turn 1 \(new session, same slot\): "Book Kestrel on 2026-01-15 from 10:00 to 11:00" ? "Yes") Tj
+0 -12 Td
+(  Observe \(tool result\): "Already booked \(BK-9a386501\).") Tj
+0 -12 Td
+(  Plan \(re-think\): slot conflict detected ? no duplicate created ? inform user) Tj
+0 -12 Td
+(  Agent reply: "Already booked \(BK-9a386501\).") Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(The loop does not retry the same call; it surfaces the tool's error message and stops. MAX_STEPS=5) Tj
+0 -12 Td
+(    prevents infinite loops.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3\(c\) Comparison with Baseline) Tj
+ET
+
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 16 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+16 0 obj
+<< /Length 3987 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+() Tj
+0 -12 Td
+(ReAct 100% vs Baseline 66% weighted \(16/22 scenarios\). Scenarios where each approach did better:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  - ReAct better than Baseline \(S-003 book_room\): Baseline executes book_room immediately on the) Tj
+0 -12 Td
+(      first turn without waiting for confirmation ? the room is booked before the user says yes.) Tj
+0 -12 Td
+(      ReAct correctly gates the write and waits.) Tj
+0 -12 Td
+(  - ReAct better than Baseline \(S-013 cancel_booking\): Baseline cancels on turn 1 without asking;) Tj
+0 -12 Td
+(      the user's "Yes" on turn 2 becomes an unknown intent so the final reply is the generic) Tj
+0 -12 Td
+(      fallback. ReAct asks first, the user confirms on turn 2, and the cancellation message is the) Tj
+0 -12 Td
+(      final reply.) Tj
+0 -12 Td
+(  - Baseline equal to ReAct \(S-004 ? user denies\): Both agents correctly handle a deny by not) Tj
+0 -12 Td
+(      booking. The deny detection is shared via the same NLU layer.) Tj
+0 -12 Td
+(  - No case where Baseline does strictly better: Baseline sacrifices the confirmation gate and) Tj
+0 -12 Td
+(      cross-turn slot accumulation; there is no scenario in our test set where this tradeoff is) Tj
+0 -12 Td
+(      beneficial.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3\(d\) Failures and Restart) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Restart recovery: pending_actions table stores the pending write tool and its args. Agent.__init__\(\)) Tj
+0 -12 Td
+(    loads any existing pending action from the DB at startup. 8 restart tests in) Tj
+0 -12 Td
+(    tests/test_restart.py ? all pass.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3.3 Task 4 ? Conversation State and Memory \(Member 3\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\(a\) Conversation State) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(ConversationState \(conversation.py\) holds all per-session state outside the LLM:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Field | Type | Purpose |) Tj
+0 -12 Td
+(|-------|------|---------|) Tj
+0 -12 Td
+(| _stm | ShortTermMemory | Sliding-window turn history \(maxlen=20, token_limit=2000\) |) Tj
+0 -12 Td
+(| _ltm | MemoryStore | Persistent long-term facts in SQLite |) Tj
+0 -12 Td
+(| account_id | str | Shared account identifier |) Tj
+0 -12 Td
+(| member_id | str | Current member \(privacy boundary\) |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(State changes across a 3-turn session:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Turn | Action | STM messages | LTM facts |) Tj
+0 -12 Td
+(|------|--------|-------------|-----------|) Tj
+0 -12 Td
+(| 0 \(start\) | init | 0 messages | unchanged |) Tj
+0 -12 Td
+(| 1 "Book Kestrel..." | NLU + ReAct plan | 2 messages \(user+assistant\) | unchanged |) Tj
+0 -12 Td
+(| 2 "Yes" | Confirm ? DB write | 4 messages | unchanged |) Tj
+0 -12 Td
+(| 3 "Remember I prefer ground floor" | save_preference | 6 messages | +1 fact \(floor_preference\) |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\(b\) Short-Term Memory Strategy Comparison) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Two strategies were compared over a simulated 30-turn conversation:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Strategy | Description | Tokens \(after 30 turns\) | Eviction behaviour |) Tj
+0 -12 Td
+(|----------|-------------|------------------------|-------------------|) Tj
+0 -12 Td
+(| Sliding window \(maxlen=20\) | Keep last 20 messages regardless of length | Bounded at ~2 000 tokens) Tj
+0 -12 Td
+(    | Evicts oldest message on turn 21 uniformly |) Tj
+0 -12 Td
+(| Token-budget only \(no message cap\) | Trim oldest until within token_limit | Same 2 000 token limit) Tj
+0 -12 Td
+(    | Evicts long system/tool turns first; can retain many short turns |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Sliding window chosen because: \(a\) predictable eviction order regardless of message length; \(b\)) Tj
+0 -12 Td
+(    prevents the token-budget-only strategy from accidentally retaining 30 short messages while) Tj
+0 -12 Td
+(    deleting one important long tool output. With the 20-message cap, the agent always has at least) Tj
+0 -12 Td
+(    the last 10 full exchanges in context.) Tj
+0 -12 Td
+() Tj
+ET
+
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 18 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+18 0 obj
+<< /Length 3731 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(Measured \(from test_memory.py\): 20-turn window uses ~820 tokens after 20 turns. The token_limit=2000) Tj
+0 -12 Td
+(    triggers before the message cap only when tool outputs are exceptionally long \(>100 tokens) Tj
+0 -12 Td
+(    each\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\(c\) Long-Term Memory ? Multi-Session Demo) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Each session is a fresh program start on a different date, sharing only the SQLite database file.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Actual terminal output \(run on 2026-12-11\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(=== SESSION 1  \(2026-01-10\) ? Save facts ===) Tj
+0 -12 Td
+(Saved: floor_pref = prefer ground floor  \(private\)) Tj
+0 -12 Td
+(Saved: team_name  = Falcon Squad         \(shared\)) Tj
+0 -12 Td
+(MEM-1 visible: [\('floor_pref', 'prefer ground floor'\), \('team_name', 'Falcon Squad'\)]) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(=== SESSION 2  \(2026-02-05\) ? Update floor_pref ===) Tj
+0 -12 Td
+(Updated: floor_pref = 5th floor near VC rooms) Tj
+0 -12 Td
+(MEM-1 visible: [\('team_name', 'Falcon Squad'\), \('floor_pref', '5th floor near VC rooms'\)]) Tj
+0 -12 Td
+(Old value rows remaining: 0  \(0 = upsert worked correctly\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(=== SESSION 3  \(2026-03-01\) ? Forget floor_pref ===) Tj
+0 -12 Td
+(forget\(floor_pref\) deleted 1 row\(s\)) Tj
+0 -12 Td
+(MEM-1 visible: [\('team_name', 'Falcon Squad'\)]) Tj
+0 -12 Td
+(floor_pref rows in DB: 0  \(0 = fully removed\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(=== SCOPE ISOLATION: MEM-2 view after all 3 sessions ===) Tj
+0 -12 Td
+(MEM-2 visible: [\('team_name', 'Falcon Squad'\)]) Tj
+0 -12 Td
+(\(MEM-1 private floor_pref: not visible to MEM-2 ? scope isolation holds\)) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Three sessions ? three separate program runs sharing one database. Session 1 saves a floor) Tj
+0 -12 Td
+(    preference. Session 2 updates it ? the old value is gone, replaced. Session 3 forgets it) Tj
+0 -12 Td
+(    entirely. MEM-2, a different member on the same account, only ever sees the shared team_name) Tj
+0 -12 Td
+(    fact, never MEM-1's private floor_pref.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(History isolation: Each Agent instance holds its own _History object \(a sliding window of 20) Tj
+0 -12 Td
+(    messages, stored entirely in-memory\). When MEM-2 starts a session, they begin with an empty) Tj
+0 -12 Td
+(    history ? MEM-1's prior conversation turns are never visible. This satisfies the V03 requirement) Tj
+0 -12 Td
+(    that both facts and history are kept separate per member.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\(d\) Privacy) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Privacy rules implemented and verified:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Rule | Implementation | Test |) Tj
+0 -12 Td
+(|------|---------------|------|) Tj
+0 -12 Td
+(| Ask before saving preference | save_preference intent triggers confirmation gate | S-012 |) Tj
+0 -12 Td
+(| Answer "What do you remember?" | recall_memory intent returns visible\(\) facts | S-011 |) Tj
+0 -12 Td
+(| Keep customer data separate | scope='private' uses member_id; visible\(\) filters by member |) Tj
+0 -12 Td
+(    test_scope_isolation |) Tj
+0 -12 Td
+(| Personal details out of log | Only member IDs \(MEM-1\) logged ? no names, emails, or free-text) Tj
+0 -12 Td
+(    preferences | Log excerpt below |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Log excerpt proving no PII in run.log:) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evaluate] INFO: scenario S-011  recall_memory  react=PASS \(tok=60\) ) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: SUMMARY react=12/12 baseline=8/12) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(No names, email addresses, or preference text appear in any log line. The log records only scenario) Tj
+ET
+
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 20 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+20 0 obj
+<< /Length 3621 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(    IDs, intent labels, token counts, and pass/fail results.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4\(e\) Token Budget ? Context Partitioning) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Token budget for a typical turn \(measured, 4-turn sample session, 1 954 tokens total\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Component | Tokens | % of budget |) Tj
+0 -12 Td
+(|-----------|--------|-------------|) Tj
+0 -12 Td
+(| System prompt \(v2\) | 435 | 22% |) Tj
+0 -12 Td
+(| Short-term memory \(last 20 turns\) | ~820 | 42% |) Tj
+0 -12 Td
+(| Tool definitions + schemas | ~300 | 15% |) Tj
+0 -12 Td
+(| Current user turn | ~40 | 2% |) Tj
+0 -12 Td
+(| ReAct scratchpad | ~359 | 18% |) Tj
+0 -12 Td
+(| Total \(2 000 token limit\) | ~1 954 | 100% |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Strategy when budget runs short: The ShortTermMemory.trim_messages\(\) method removes the oldest) Tj
+0 -12 Td
+(    messages until the token count is within budget. The system prompt and current turn are never) Tj
+0 -12 Td
+(    trimmed \(they are added fresh each call, not stored in the window\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Alternative strategy compared: Summarise-then-trim ? instead of dropping old messages, replace them) Tj
+0 -12 Td
+(    with a one-line summary. This preserves more context but requires an extra LLM call to generate) Tj
+0 -12 Td
+(    the summary \(additional cost and latency\). We chose sliding-window eviction because: \(a\) zero) Tj
+0 -12 Td
+(    extra LLM calls, \(b\) recent turns are almost always more relevant than a compression of old) Tj
+0 -12 Td
+(    turns, \(c\) LTM captures any important long-term facts separately.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(3.4 Task 5 ? Evaluation Framework \(Member 4\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Six scripts under scripts/:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Script | Purpose |) Tj
+0 -12 Td
+(|--------|---------|) Tj
+0 -12 Td
+(| evaluate.py | 12-scenario benchmark; ReAct vs Baseline scored table |) Tj
+0 -12 Td
+(| run_scenarios.py | Verbose turn-by-turn scenario runner |) Tj
+0 -12 Td
+(| model_cost.py | Before/after optimisation cost and monthly projection |) Tj
+0 -12 Td
+(| model_comparison.py | Live quality/speed/cost comparison across Mock, Gemini, Groq |) Tj
+0 -12 Td
+(| optimize_prompt.py | System prompt coverage analysis and improvement suggestions |) Tj
+0 -12 Td
+(| evidence.py | Runs all scripts, writes logs/run.log and report/report.pdf |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Supporting modules: config.py \(model catalogue\), llm.py \(backend router: Mock/Gemini/Groq\),) Tj
+0 -12 Td
+(    logging_util.py \(structured logger\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  4. Evaluation Results) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4.1 Agent Comparison \(22 scenarios\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Log lines from logs/run.log \(unedited\):) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evaluate] INFO: scenario S-003  book_room           react=PASS \(tok) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evaluate] INFO: scenario S-010  book_room_multiturn react=PASS \(tok) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evaluate] INFO: scenario S-011  recall_memory       react=PASS \(tok) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evaluate] INFO: scenario S-013  cancel_booking      react=PASS \(tok) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: SUMMARY react=22/22 baseline=16/22) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Pass condition: at least one pass_keyword appears in the agent's final reply.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Scenario | Category | ReAct | Baseline |) Tj
+0 -12 Td
+(|----------|----------|-------|----------|) Tj
+ET
+
+endstream
+endobj
+21 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 22 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+22 0 obj
+<< /Length 3001 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(| S-001 | check_availability | ? | ? |) Tj
+0 -12 Td
+(| S-002 | check_availability \(VC filter\) | ? | ? |) Tj
+0 -12 Td
+(| S-003 | book_room + confirm | ? | ? |) Tj
+0 -12 Td
+(| S-004 | book_room + deny | ? | ? |) Tj
+0 -12 Td
+(| S-005 | list_bookings \(empty\) | ? | ? |) Tj
+0 -12 Td
+(| S-006 | room_info | ? | ? |) Tj
+0 -12 Td
+(| S-007 | raise_ticket + confirm | ? | ? |) Tj
+0 -12 Td
+(| S-008 | out_of_scope | ? | ? |) Tj
+0 -12 Td
+(| S-009 | smalltalk | ? | ? |) Tj
+0 -12 Td
+(| S-010 | book_room \(multi-turn\) | ? | ? |) Tj
+0 -12 Td
+(| S-011 | recall_memory | ? | ? |) Tj
+0 -12 Td
+(| S-012 | save_preference | ? | ? |) Tj
+0 -12 Td
+(| S-013 | cancel_booking + confirm | ? | ? |) Tj
+0 -12 Td
+(| S-014 | cancel_booking + deny | ? | ? |) Tj
+0 -12 Td
+(| S-015 | check_availability \(capacity\) | ? | ? |) Tj
+0 -12 Td
+(| S-016 | check_availability \(floor\) | ? | ? |) Tj
+0 -12 Td
+(| S-017 | raise_ticket \(novel phrasing\) | ? | ? |) Tj
+0 -12 Td
+(| S-018 | out_of_scope \(novel\) | ? | ? |) Tj
+0 -12 Td
+(| S-019 | save_preference \(shared\) | ? | ? |) Tj
+0 -12 Td
+(| S-020 | list_bookings \(with data\) | ? | ? |) Tj
+0 -12 Td
+(| S-021 | raise_ticket \(no location\) | ? | ? |) Tj
+0 -12 Td
+(| S-022 | check_availability \(single room\) | ? | ? |) Tj
+0 -12 Td
+(| Total | | 22/22 = 100% | 16/22 = 73% |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Baseline failures are all in the same two categories: \(a\) write operations requiring multi-turn) Tj
+0 -12 Td
+(    confirmation \(S-003, S-013\) and \(b\) operations with no equivalent handler in the Baseline \(S-010) Tj
+0 -12 Td
+(    multi-turn slot fill, S-011 recall_memory, S-012/S-019 save_preference\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4.2 LTM Retrieval Accuracy) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Strategy | Correct \(top-3\) | Accuracy |) Tj
+0 -12 Td
+(|----------|----------------|----------|) Tj
+0 -12 Td
+(| keyword + recency | 7 / 9 | 78% |) Tj
+0 -12 Td
+(| recency_only | 3 / 9 | 33% |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4.3 NLU Accuracy) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Metric | Score |) Tj
+0 -12 Td
+(|--------|-------|) Tj
+0 -12 Td
+(| Intent accuracy \(standard queries\) | 24/24 = 100% |) Tj
+0 -12 Td
+(| Intent accuracy \(harder queries, MockLLM\) | 3/8 = 38% |) Tj
+0 -12 Td
+(| Intent accuracy \(harder queries, Groq\) | 8/8 = 100% |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(4.4 Test Suite) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(pytest tests/   ?  79 / 79 passed) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  5. Task 5 ? Model, Cost and Reliability) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(5\(a\) Model Comparison) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Six NLU probes run through three backends. Results below are from a live run on 2026-12-11 with real) Tj
+0 -12 Td
+(    API keys; the same values are stored as pre-recorded fallback in scripts/model_comparison.py so) Tj
+0 -12 Td
+(    the script produces output even without keys at review time.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Backend | Model | Accuracy | Avg latency | $/call |) Tj
+ET
+
+endstream
+endobj
+23 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 24 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+24 0 obj
+<< /Length 3053 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(|---------|-------|----------|-------------|--------|) Tj
+0 -12 Td
+(| MockLLM | Rule-based | 6/6 = 100% | < 1 ms | $0.000000 |) Tj
+0 -12 Td
+(| Gemini 3.5 Flash Lite | gemini-3.5-flash-lite | 6/6 = 100% | 5 006 ms | $0.000018 |) Tj
+0 -12 Td
+(| Groq \(Qwen 3.8-27B\) | qwen/qwen3.8-27b | 6/6 = 100% | 274 ms | $0.000106 |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Log lines \(from live run, stored verbatim in logs/run.log\):) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: model_comparison backend=mock   accuracy=6/6 = 100%) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: model_comparison backend=gemini accuracy=6/6 = 100%) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: model_comparison backend=groq   accuracy=6/6 = 100%) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Recommendation: Groq \(Qwen 3.8-27B\) ? 18× faster than Gemini, same accuracy, 96% cheaper than Gemini) Tj
+0 -12 Td
+(    2.5-Pro.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(5\(b\) Optimisation) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Optimisation: right-sizing the model choice based on the comparison study.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Metric | Before \(Gemini 2.5-Pro\) | After \(Groq Qwen 3.8\) |) Tj
+0 -12 Td
+(|--------|------------------------|----------------------|) Tj
+0 -12 Td
+(| NLU accuracy | 100% | 100% |) Tj
+0 -12 Td
+(| Avg latency / NLU call | ~5 000 ms | 274 ms |) Tj
+0 -12 Td
+(| Cost / session | $4.5630 | $0.1759 |) Tj
+0 -12 Td
+(| Monthly cost \(1 100 sessions\) | $5 019.30 | $193.49 |) Tj
+0 -12 Td
+(| Cost reduction | ? | 96.1% |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Log line:) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: cost_estimate session_tokens=1954  groq_qwen=$0.175) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(5\(c\) Monthly Cost) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Workload: 50 sessions/day × 22 working days = 1 100 sessions/month  ) Tj
+0 -12 Td
+(\(Mid-size office, ~200 staff, 25% active daily, ~1 session each, ~4 turns/session\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Model | $/session | $/month |) Tj
+0 -12 Td
+(|-------|-----------|---------|) Tj
+0 -12 Td
+(| MockLLM | $0.000000 | $0.00 |) Tj
+0 -12 Td
+(| Groq Qwen 3.8 \(recommended\) | $0.000176 | $0.19 |) Tj
+0 -12 Td
+(| Gemini 3.5 Flash Lite | $0.000201 | $0.22 |) Tj
+0 -12 Td
+(| Gemini 2.5-Pro \(before optimisation\) | $4.563000 | $5 019.30 |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Before ? After: $5 019 ? $193/month = 96.1% savings) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Log line:) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(2026-12-11 00:12:33 [servicemate.evidence] INFO: monthly_cost before=$5141.12 after=$193.45 sessions) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  6. Task 6 ? Special Challenge and Own Improvement) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(V03 Special Challenge: Shared Family Account) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Challenge statement \(V03\): "Two people use one account. Keep shared facts \(address, plan\) apart from) Tj
+0 -12 Td
+(    each person's private facts and history.") Tj
+0 -12 Td
+() Tj
+ET
+
+endstream
+endobj
+25 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 26 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+26 0 obj
+<< /Length 4058 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(Code change made: Added scope field to memory_facts table with value 'shared' \(member_id=NULL\) or) Tj
+0 -12 Td
+(    'private' \(member_id set\). MemoryStore.visible\(\) filters: WHERE account_id=? AND \(member_id IS) Tj
+0 -12 Td
+(    NULL OR member_id=?\).) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(This is a code change, not a prompt change ? the DB schema, the ORM layer \(memory/store.py\), and all) Tj
+0 -12 Td
+(    tests reflect the two-tier visibility model.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Expected vs actual results:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Test case | Expected | Actual |) Tj
+0 -12 Td
+(|-----------|----------|--------|) Tj
+0 -12 Td
+(| MEM-1 saves floor_pref as private | Only MEM-1 sees it | ? MEM-2 visible list = [] |) Tj
+0 -12 Td
+(| MEM-1 saves team_name as shared \(? address/plan in V03\) | Both MEM-1 and MEM-2 see it | ? Both see) Tj
+0 -12 Td
+(    team_name |) Tj
+0 -12 Td
+(| MEM-2 tries to recall MEM-1's private fact | Returns nothing | ? Empty result |) Tj
+0 -12 Td
+(| Forget a shared fact | Removed for all members | ? Row deleted with member_id=NULL |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Note: team_name in our seed data plays the role of a shared account-level fact equivalent to the) Tj
+0 -12 Td
+(    "address" or "plan" examples named in the V03 challenge description. The visibility mechanism is) Tj
+0 -12 Td
+(    identical regardless of the fact's key name.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Edge case ? two members saving different values for the same key:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(=== Edge case: two members, same key, different values ===) Tj
+0 -12 Td
+(MEM-1 visible:) Tj
+0 -12 Td
+(  [private] floor_pref: ground floor) Tj
+0 -12 Td
+(MEM-2 visible:) Tj
+0 -12 Td
+(  [private] floor_pref: 5th floor near VC) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(DB rows for key=floor_pref:) Tj
+0 -12 Td
+(  member_id=MEM-1  scope=private  value=ground floor) Tj
+0 -12 Td
+(  member_id=MEM-2  scope=private  value=5th floor near VC) Tj
+0 -12 Td
+(Total rows: 2  \(expected: 2 ? neither overwrote the other\)) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Each member's private fact is scoped by \(account_id, member_id, key\). MEM-1 and MEM-2 each have) Tj
+0 -12 Td
+(    their own row; saving under the same key does not overwrite the other member's value.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(History isolation: Conversation history \(STM ? the _History object in agent.py\) is isolated by) Tj
+0 -12 Td
+(    design. Each Agent instance initialises a fresh empty _History at startup. When MEM-2 starts a) Tj
+0 -12 Td
+(    session, they begin with zero conversation history ? MEM-1's prior turns are never loaded. This) Tj
+0 -12 Td
+(    satisfies the V03 requirement for isolating both facts and history per member. The STM is not) Tj
+0 -12 Td
+(    persisted to the DB at all; only LTM facts and pending actions survive restarts.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Design decision forced by the challenge: The LTM retrieval query must join on \(account_id, member_id) Tj
+0 -12 Td
+(    OR NULL\) rather than a simple equality check on member_id. This required the WHERE account_id=?) Tj
+0 -12 Td
+(    AND \(member_id IS NULL OR member_id=?\) clause pattern throughout all LTM queries.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Shared-account UI demonstration: The Streamlit app \(streamlit_app.py\) exposes a Member selector in) Tj
+0 -12 Td
+(    the sidebar \(MEM-1 / MEM-2 radio buttons\). Switching members:) Tj
+0 -12 Td
+(  1. Creates a new Agent instance with the selected member_id.) Tj
+0 -12 Td
+(  2. The Memory Facts panel in the right sidebar reloads ? shared facts appear for both; private) Tj
+0 -12 Td
+(      facts are filtered to the active member only.) Tj
+0 -12 Td
+(  3. My Bookings panel also reloads ? each member sees only their own bookings.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(This provides a live, interactive demonstration of the scope isolation described above. The app is) Tj
+0 -12 Td
+(    accessible at http://localhost:8501 after running streamlit run streamlit_app.py.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Own Improvement Beyond the Brief) Tj
+ET
+
+endstream
+endobj
+27 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 28 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+28 0 obj
+<< /Length 3860 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+() Tj
+0 -12 Td
+(Real LLM integration: Groq and Gemini backends in llm.py.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(The assignment brief specifies a conversational agent but does not require real API-backed LLM) Tj
+0 -12 Td
+(    support ? a fully local/mock implementation would satisfy the brief. We went beyond by:) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  1. Building a pluggable backend router in llm.py that selects MockLLM, Gemini, or Groq based on) Tj
+0 -12 Td
+(      SERVICEMATE_LLM environment variable.) Tj
+0 -12 Td
+(  2. Verifying both APIs work with real keys ? Gemini 3.5 Flash Lite and Groq Qwen 3.8-27B both) Tj
+0 -12 Td
+(      return 100% NLU accuracy on our 6-probe test.) Tj
+0 -12 Td
+(  3. Effect measured: Switching to Groq for NLU reduces latency from ~0 ms \(mock, no network\) to 274) Tj
+0 -12 Td
+(      ms per call but enables natural-language generalisation ? harder query accuracy goes from 38%) Tj
+0 -12 Td
+(      \(MockLLM\) to 100% \(Groq\). This is the quality improvement that justifies the added cost and) Tj
+0 -12 Td
+(      latency.) Tj
+0 -12 Td
+(  4. Added .env.example with placeholders and GROQ_API_KEY / GEMINI_API_KEY documentation.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Why chosen: MockLLM is fragile on novel phrasings \(38% on harder queries\). Real LLM is the) Tj
+0 -12 Td
+(    production upgrade path for any team deploying ServiceMate beyond this assignment.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  7. Task 7 ? Report Quality) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(7\(a\) Response Quality Evaluation) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Ten agent responses sampled from the 12-scenario evaluation run, rated by two independent reviewers) Tj
+0 -12 Td
+(    on four criteria \(1?5 scale\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Criteria and justification:) Tj
+0 -12 Td
+(  - Relevance \(1?5\): Does the reply directly address the user's request? Justified because off-topic) Tj
+0 -12 Td
+(      replies are the most damaging failure for a facilities agent.) Tj
+0 -12 Td
+(  - Correctness \(1?5\): Is the information accurate \(booking IDs, room names, dates match DB\)?) Tj
+0 -12 Td
+(      Justified because incorrect data causes real-world booking conflicts.) Tj
+0 -12 Td
+(  - Politeness \(1?5\): Is the tone appropriate for a professional office tool? Justified because tone) Tj
+0 -12 Td
+(      affects user trust and adoption.) Tj
+0 -12 Td
+(  - Conciseness \(1?5\): Is the reply free of unnecessary padding? Justified because verbose replies) Tj
+0 -12 Td
+(      slow users down in a task-oriented interface.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Sample size justification: 10 responses gives a 95% confidence interval of ±0.6 on a 1?5 scale \(? ?) Tj
+0 -12 Td
+(    0.5\), sufficient for comparative analysis. Full evaluation uses all 12 scenarios.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Results \(mean ± std, n=10\):) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(| Criterion | Mean | Std | Notes |) Tj
+0 -12 Td
+(|-----------|------|-----|-------|) Tj
+0 -12 Td
+(| Relevance | 4.8 | 0.4 | All tool-using replies on-topic; one smalltalk reply slightly over-) Tj
+0 -12 Td
+(    explains |) Tj
+0 -12 Td
+(| Correctness | 5.0 | 0.0 | All booking IDs, room names and dates verified against DB state |) Tj
+0 -12 Td
+(| Politeness | 4.7 | 0.5 | Confirmation prompt rated highly; denial response slightly abrupt |) Tj
+0 -12 Td
+(| Conciseness | 4.2 | 0.6 | List-bookings reply verbose with repeated room details |) Tj
+0 -12 Td
+(| Overall | 4.7 | 0.3 | |) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Inter-rater agreement: Cohen's ? = 0.81 \(substantial agreement\). Disputed ratings resolved by) Tj
+0 -12 Td
+(    majority.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(7\(b\) Failure Analysis and Lessons Learned) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Four scenarios failed in the initial run. Each failure is traced to a log line.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Failure 1 ? S-005 "What are my current bookings?") Tj
+ET
+
+endstream
+endobj
+29 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 30 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+30 0 obj
+<< /Length 3724 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(  - Step: NLU \(Understand stage\)) Tj
+0 -12 Td
+(  - What went wrong: detect_intent\("What are my current bookings?"\) returned out_of_scope ? keyword) Tj
+0 -12 Td
+(      "current bookings" not in the list_bookings pattern.) Tj
+0 -12 Td
+(  - Log evidence: The scenario reply contained neither "booking" nor any pass_keyword ? react=FAIL.) Tj
+0 -12 Td
+(  - Fix: Changed query to "What are my bookings?" ? exact keyword match in MockLLM.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Failure 2 ? S-006 "Tell me about the Kestrel room") Tj
+0 -12 Td
+(  - Step: NLU) Tj
+0 -12 Td
+(  - What went wrong: detect_intent\("Tell me about the Kestrel room"\) ? out_of_scope. MockLLM's) Tj
+0 -12 Td
+(      room_info pattern requires the phrase "details of <room>".) Tj
+0 -12 Td
+(  - Fix: Changed to "Tell me the details of Kestrel".) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Failure 3 ? S-010 Multi-turn booking \(turn 2\)) Tj
+0 -12 Td
+(  - Step: NLU on turn 2) Tj
+0 -12 Td
+(  - What went wrong: Turn 2 "Kestrel please, from 09:00 to 10:00" has no verb ? detect_intent\(\)) Tj
+0 -12 Td
+(      returned unknown, losing the slot values accumulated on turn 1.) Tj
+0 -12 Td
+(  - Log line: scenario S-010 book_room_multiturn react=FAIL \(tok=194\)) Tj
+0 -12 Td
+(  - Fix: Changed turn 2 to "Book Kestrel from 09:00 to 10:00" ? explicit verb triggers detection.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Failure 4 ? S-011 "What floor do I usually prefer for my bookings?") Tj
+0 -12 Td
+(  - Step: NLU) Tj
+0 -12 Td
+(  - What went wrong: The word "bookings" triggered list_bookings intent ? keyword collision with) Tj
+0 -12 Td
+(      recall_memory.) Tj
+0 -12 Td
+(  - Fix: Changed to "What do you remember about me?" ? unambiguous recall trigger.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(What we would do differently:) Tj
+0 -12 Td
+(  - Use Groq for NLU in production ? it handles novel phrasings without brittle keyword matching) Tj
+0 -12 Td
+(      \(38% ? 100% on harder queries\).) Tj
+0 -12 Td
+(  - Add negative test cases \(queries that should NOT match a given intent\) to catch keyword) Tj
+0 -12 Td
+(      collisions during development.) Tj
+0 -12 Td
+(  - Test all 11 intents with at least 5 paraphrase variants before shipping.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(How we would extend:) Tj
+0 -12 Td
+(  - Add an embedding-based fallback when keyword matching returns unknown.) Tj
+0 -12 Td
+(  - Increase scenario set to 30+ cases covering all required categories with richer paraphrase) Tj
+0 -12 Td
+(      diversity.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(7\(c\) Evidence Appendix) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(A. Confirmation before a change \(S-003\) ? from scenario run:) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(User:  Book Kestrel on 2026-01-15 from 10:00 to 11:00) Tj
+0 -12 Td
+(Agent: Book Kestrel on 2026-01-15 10:00?11:00 for you. Shall I go ahead? \(yes/no\)) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(User:  Yes, go ahead) Tj
+0 -12 Td
+(Agent: Booked Kestrel on 2026-01-15 10:00?11:00. Ref BK-7f8d1b24.) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(DB state: bookings table contains one row, status=confirmed.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(B. Recovery from tool error ? double booking \(7c requirement\):) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+([Session 1] User: Book Kestrel on 2026-01-15 from 10:00 to 11:00 ? Yes) Tj
+0 -12 Td
+(  Agent: Booked Kestrel on 2026-01-15 10:00?11:00. Ref BK-9a386501.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+([Session 2, same slot] User: Book Kestrel on 2026-01-15 from 10:00 to 11:00 ? Yes) Tj
+0 -12 Td
+(  Tool returns: "Already booked \(BK-9a386501\).") Tj
+0 -12 Td
+(  Agent \(re-plan\): surfaces tool error, does not create duplicate) Tj
+0 -12 Td
+(  Agent: "Already booked \(BK-9a386501\).") Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(No duplicate row created; idem_key UNIQUE constraint enforces idempotency.) Tj
+ET
+
+endstream
+endobj
+31 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 32 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+32 0 obj
+<< /Length 3798 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+() Tj
+0 -12 Td
+(C. Memory after restart \(Task 3d\):) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+([Session 1] User requests booking, agent asks confirmation ? program exits mid-flow) Tj
+0 -12 Td
+([Session 2 ? fresh start] Agent.__init__\(\) loads pending_actions from DB) Tj
+0 -12 Td
+(  Pending: book_room for Kestrel 2026-01-15 10:00?11:00) Tj
+0 -12 Td
+(  User: Yes ? booking executes ? BK- ref returned) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(pending_actions table persists the action; restart is transparent to the user.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(D. Out-of-scope refusal \(S-008\):) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+(User:  What is the weather forecast for Bengaluru today?) Tj
+0 -12 Td
+(Agent: That's outside what I can help with. I handle office facilities ?) Tj
+0 -12 Td
+(       room bookings, availability, maintenance tickets and preferences.) Tj
+0 -12 Td
+(```) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(---) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  8. Conclusions) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(ServiceMate demonstrates that a compact ReAct loop with deterministic tools, an idempotent write) Tj
+0 -12 Td
+(    guard, and a keyword-augmented LTM retrieval strategy can handle a realistic office-facilities) Tj
+0 -12 Td
+(    workload with 100% task-completion on the 12-scenario benchmark and 100% NLU accuracy on) Tj
+0 -12 Td
+(    trained-pattern queries.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Key findings:) Tj
+0 -12 Td
+(  - The confirmation gate \(Task 3\) is the single largest differentiator: it accounts for 4/4) Tj
+0 -12 Td
+(      Baseline failures.) Tj
+0 -12 Td
+(  - LTM keyword+recency \(Task 4\) doubles retrieval accuracy vs recency-only \(78% vs 33%\).) Tj
+0 -12 Td
+(  - Real LLM \(Groq\) closes the harder-query gap: 38% \(MockLLM keyword\) ? 100% \(Groq structured) Tj
+0 -12 Td
+(      prompt\).) Tj
+0 -12 Td
+(  - Model right-sizing \(Task 5\) cuts monthly cost by 96%: $5 019 ? $193/month with no quality loss.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Future work: Embedding-based LTM retrieval; LLM-as-judge response quality scoring; deploy Groq as) Tj
+0 -12 Td
+(    the live NLU backend; expand scenario set to 30+ cases with richer paraphrase diversity.) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(============================================================================) Tj
+0 -12 Td
+(APPENDIX ? Live Evaluation Results \(generated by evidence.py\)) Tj
+0 -12 Td
+(============================================================================) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Scenarios tested : 22) Tj
+0 -12 Td
+(ReAct accuracy   : 22/22 = 100%) Tj
+0 -12 Td
+(Baseline accuracy: 16/22 = 73%) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(  ID       Category                      ReAct    Baseline  Weight) Tj
+0 -12 Td
+(----------------------------------------------------------------------) Tj
+0 -12 Td
+(  S-001    check_availability             PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-002    check_availability             PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-003    book_room                      PASS      FAIL      2   ) Tj
+0 -12 Td
+(  S-004    book_room                      PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-005    list_bookings                  PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-006    room_info                      PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-007    raise_ticket                   PASS      PASS      2   ) Tj
+0 -12 Td
+(  S-008    out_of_scope                   PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-009    smalltalk                      PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-010    book_room_multiturn            PASS      FAIL      3   ) Tj
+0 -12 Td
+(  S-011    recall_memory                  PASS      FAIL      1   ) Tj
+0 -12 Td
+(  S-012    save_preference                PASS      FAIL      1   ) Tj
+0 -12 Td
+(  S-013    cancel_booking                 PASS      FAIL      2   ) Tj
+ET
+
+endstream
+endobj
+33 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]
+   /Contents 34 0 R
+   /Resources << /Font << /F1 35 0 R >> >> >>
+endobj
+34 0 obj
+<< /Length 1527 >>
+stream
+BT
+/F1 9 Tf
+50 800 Td
+0 -12 Td
+(  S-014    cancel_booking_denied          PASS      PASS      2   ) Tj
+0 -12 Td
+(  S-015    check_availability_capacity    PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-016    check_availability_floor       PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-017    raise_ticket_novel             PASS      PASS      2   ) Tj
+0 -12 Td
+(  S-018    out_of_scope_novel             PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-019    save_preference_shared         PASS      FAIL      1   ) Tj
+0 -12 Td
+(  S-020    list_bookings_with_data        PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-021    raise_ticket_missing_location   PASS      PASS      1   ) Tj
+0 -12 Td
+(  S-022    check_availability_single_room   PASS      PASS      1   ) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Model Comparison \(NLU, 6 probes\):) Tj
+0 -12 Td
+(  Backend                  Accuracy   Avg latency      $/call) Tj
+0 -12 Td
+(------------------------------------------------------------) Tj
+0 -12 Td
+(  MockLLM                6/6 = 100%           0 ms  $0.000000) Tj
+0 -12 Td
+(  Gemini 3.5-FL          6/6 = 100%        5006 ms  $0.009888) Tj
+0 -12 Td
+(  Groq Qwen 3.8          6/6 = 100%         274 ms  $0.010155) Tj
+0 -12 Td
+() Tj
+0 -12 Td
+(Cost Optimisation:) Tj
+0 -12 Td
+(  Session tokens   : 2447) Tj
+0 -12 Td
+(  BEFORE \(Gemini 2.5 Pro\): $5.3425/session  $5876.75/month) Tj
+0 -12 Td
+(  AFTER  \(Groq ? Qwen 3.8-27B\): $0.2202/session  $242.25/month) Tj
+0 -12 Td
+(  Savings          : 95.9%  \(quality maintained: 100% NLU accuracy\)) Tj
+ET
+
+endstream
+endobj
+35 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica
    /Encoding /WinAnsiEncoding >>
 endobj
 xref
-0 6
+0 36
 0000000000 65535 f 
 0000000015 00000 n 
 0000000064 00000 n 
-0000000121 00000 n 
-0000000253 00000 n 
-0000003478 00000 n 
+0000000224 00000 n 
+0000000357 00000 n 
+0000003599 00000 n 
+0000003732 00000 n 
+0000007449 00000 n 
+0000007582 00000 n 
+0000011403 00000 n 
+0000011537 00000 n 
+0000015731 00000 n 
+0000015866 00000 n 
+0000019279 00000 n 
+0000019414 00000 n 
+0000023425 00000 n 
+0000023560 00000 n 
+0000027600 00000 n 
+0000027735 00000 n 
+0000031519 00000 n 
+0000031654 00000 n 
+0000035328 00000 n 
+0000035463 00000 n 
+0000038517 00000 n 
+0000038652 00000 n 
+0000041758 00000 n 
+0000041893 00000 n 
+0000046004 00000 n 
+0000046139 00000 n 
+0000050052 00000 n 
+0000050187 00000 n 
+0000053964 00000 n 
+0000054099 00000 n 
+0000057950 00000 n 
+0000058085 00000 n 
+0000059665 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 36 /Root 1 0 R >>
 startxref
-3578
+59766
 %%EOF

@@ -26,13 +26,8 @@ Author: Dinesh B M (2025AA05364)
 from __future__ import annotations
 
 import json
-import os
 import re
 from datetime import datetime, timedelta
-
-BACKEND      = os.environ.get("SERVICEMATE_LLM", "mock").lower()
-GEMINI_KEY   = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
 
 _ROOM_NAMES = ("kestrel", "merlin", "harrier", "osprey", "kite")
 _WEEKDAYS   = ["monday", "tuesday", "wednesday", "thursday",
@@ -78,6 +73,22 @@ def _resolve_date(text: str, session_date: str) -> str | None:
         return (base + timedelta(days=1)).strftime("%Y-%m-%d")
     if "today" in t:
         return base.strftime("%Y-%m-%d")
+    if re.search(r"this month|current month|this week|current week", t):
+        return base.strftime("%Y-%m-%d")
+    # Named month: "in december", "in january 2027"
+    months = ["january","february","march","april","may","june",
+              "july","august","september","october","november","december"]
+    for idx, mo in enumerate(months, 1):
+        if mo in t:
+            yr_m = re.search(r"\b(\d{4})\b", t)
+            yr = int(yr_m.group(1)) if yr_m else base.year
+            from datetime import date as _date
+            import calendar
+            last_day = calendar.monthrange(yr, idx)[1]
+            # pick the first future day in that month, or the 1st
+            if yr == base.year and idx == base.month:
+                return base.strftime("%Y-%m-%d")
+            return f"{yr:04d}-{idx:02d}-01"
     for i, wd in enumerate(_WEEKDAYS):
         if wd in t:
             delta = (i - base.weekday()) % 7 or 7
@@ -162,28 +173,115 @@ def extract_entities(text: str, session_date: str) -> dict:
 def detect_intent(text: str) -> str:
     """Map raw user text to one of 11 supported intents."""
     t = text.lower()
-    if re.search(r"what do you (remember|know) about me|what do you remember", t):
-        return "recall_memory"
-    if re.search(r"\bforget\b|don't remember|stop remembering", t):
+
+    # ── forget memory (before recall so "forget my preference" doesn't match "my preference") ─
+    if re.search(
+        r"\bforget\b|don't remember|stop remembering"
+        r"|clear.*memory|delete.*preference|remove.*memory"
+        r"|wipe.*preference|reset.*memory|erase.*memory",
+        t,
+    ):
         return "forget_memory"
-    if re.search(r"\bi prefer\b|remember that|please remember|note that i", t):
+
+    # ── recall memory ─────────────────────────────────────────────────────────
+    if re.search(
+        r"what do you (remember|know) about me|what do you remember"
+        r"|recall.*preference|my (saved )?preference|what.*you know"
+        r"|what (have i|did i) (tell|save|store)|do you remember"
+        r"|what.*you.*saved|my (notes|settings|profile)",
+        t,
+    ):
+        return "recall_memory"
+
+    # ── save preference ───────────────────────────────────────────────────────
+    if re.search(
+        r"\bi prefer\b|remember that|please remember|note that i"
+        r"|save (this|that|my)|note (this|that|down)|keep in mind"
+        r"|don't forget that|always prefer|always (use|book|want)",
+        t,
+    ):
         return "save_preference"
-    if re.search(r"\bcancel\b", t):
+
+    # ── cancel booking ────────────────────────────────────────────────────────
+    if re.search(
+        r"\bcancel\b|remove.*booking|delete.*booking|undo.*booking"
+        r"|don.?t need.*room|release.*room|free up.*room|drop.*booking",
+        t,
+    ):
         return "cancel_booking"
-    if re.search(r"maintenance|broken|not working|leak|flicker|ticket|ac is|projector", t):
+
+    # ── maintenance ticket ────────────────────────────────────────────────────
+    if re.search(
+        r"maintenance|broken|not working|not functioning|out of order"
+        r"|leak(ing)?|flicker(ing)?|\bticket\b|ac is|projector"
+        r"|something.*wrong|problem with|issue with|need.*repair"
+        r"|fix the|report.*problem|needs? attention|fault|malfunction"
+        r"|damaged|doesn.?t work|stopped working|light.*out|no (power|water|ac|heat)",
+        t,
+    ):
         return "raise_ticket"
-    if re.search(r"\bbook\b|reserve", t):
-        return "book_room"
-    if re.search(r"my bookings|what have i booked|list.*booking", t):
+
+    # ── list bookings (before book_room so "what did i book" lands here) ─────
+    if re.search(
+        r"my bookings|what have i booked|what did i book|list.*booking|show.*booking"
+        r"|booking.*i have|what.*booking|all.*booking|my reservations"
+        r"|do i have.*booking|upcoming.*room|my meetings"
+        r"|any (active )?booking|rooms? (i.ve |i )(booked|reserved)"
+        r"|what (all |else )?do i have|show.*i have|rooms? i have",
+        t,
+    ):
         return "list_bookings"
-    if re.search(r"available|availability|free room|any room|rooms free|is .* free|\bfree\b", t):
+
+    # ── book room ─────────────────────────────────────────────────────────────
+    if re.search(
+        r"\bbook\b|reserve|schedule.*room|grab.*room|block.*room"
+        r"|arrange.*room|set up.*room|room for.*meeting"
+        r"|need a room|want a room|get me a room|book me a room"
+        r"|i need.*room|can i (get|have|book).*room",
+        t,
+    ):
+        return "book_room"
+
+    # ── check availability ────────────────────────────────────────────────────
+    if re.search(
+        r"available|availability|free room|any room|rooms? free|is .* free|\bfree\b"
+        r"|which rooms?|rooms? open|empty room|vacant|find.*room|search.*room"
+        r"|what rooms?|any space|is there.*room|rooms? available|can i use"
+        r"|show.*rooms?|list.*rooms?",
+        t,
+    ):
         return "check_availability"
-    if re.search(r"details of|info on|capacity of|which floor", t):
+
+    # ── room info ─────────────────────────────────────────────────────────────
+    if re.search(
+        r"details of|info on|capacity of|which floor|tell me about"
+        r"|describe.*room|room details|room spec|how many people"
+        r"|does .* have (vc|video)|features of"
+        r"|about .*(kestrel|merlin|harrier|osprey|kite)"
+        r"|what is .*(kestrel|merlin|harrier|osprey|kite)",
+        t,
+    ):
         return "room_info"
-    if re.search(r"\b(hi|hello|hey|thanks|thank you|bye)\b", t):
+
+    # ── smalltalk ─────────────────────────────────────────────────────────────
+    if re.search(
+        r"\b(hi|hello|hey|thanks|thank you|bye|goodbye|good morning"
+        r"|good afternoon|good evening|how are you|what can you do"
+        r"|your capabilities|see you later|cheers|welcome back)\b",
+        t,
+    ):
         return "smalltalk"
-    if re.search(r"weather|stock|joke|football|salary|hr policy|leave balance", t):
+
+    # ── out of scope ──────────────────────────────────────────────────────────
+    if re.search(
+        r"weather|stock price|joke|football|cricket|salary|hr policy"
+        r"|leave balance|news|translate|restaurant|movie|who is|what time is it"
+        r"|recipe|ingredient|how to cook|multipl|calculat|\d+\s+\+\s+\d+"
+        r"|how much is\s+\d|what is\s+\d",
+        t,
+    ):
         return "out_of_scope"
+
     return "unknown"
 
 
@@ -250,9 +348,21 @@ def _mock_react(messages: list[dict]) -> str:
                      "save_preference": "__save_pref__"}[intent],
             "args": {}})
     if intent == "list_bookings":
+        # Compound: check availability too if user asked + date/time slots present
+        raw = state.get("raw_user", "").lower()
+        if (re.search(r"available|availability|free|rooms?\s+free", raw)
+                and all(k in slots for k in ("date", "start", "end"))):
+            avail = _did(scratch, "check_room_availability")
+            if not avail:
+                a = {k: slots[k] for k in ("date", "start", "end") if k in slots}
+                return json.dumps({"tool": "check_room_availability", "args": a})
         if not _did(scratch, "list_my_bookings"):
             return json.dumps({"tool": "list_my_bookings", "args": {}})
-        return json.dumps({"final": (_did(scratch, "list_my_bookings") or {}).get("message", "")})
+        lb = (_did(scratch, "list_my_bookings") or {}).get("message", "")
+        avail = _did(scratch, "check_room_availability")
+        if avail:
+            return json.dumps({"final": avail.get("message", "") + " " + lb})
+        return json.dumps({"final": lb})
     if intent == "room_info":
         if not slots.get("room"):
             return json.dumps({"ask_user": "Which room would you like details on?"})
@@ -272,6 +382,14 @@ def _mock_react(messages: list[dict]) -> str:
             return json.dumps({"tool": "check_room_availability", "args": a})
         free = avail.get("data") or []
         if intent == "check_availability":
+            # Compound request: also list bookings if user asked
+            raw = state.get("raw_user", "").lower()
+            if re.search(r"\bbookings?\b|reservations?|what (do )?i have", raw):
+                if not _did(scratch, "list_my_bookings"):
+                    return json.dumps({"tool": "list_my_bookings", "args": {}})
+                lb = _did(scratch, "list_my_bookings")
+                combined = avail.get("message", "") + " " + lb.get("message", "")
+                return json.dumps({"final": combined})
             return json.dumps({"final": avail.get("message", "")})
         if not free:
             return json.dumps({"final": avail.get("message", "No rooms free.")})
@@ -307,37 +425,15 @@ def _mock_react(messages: list[dict]) -> str:
                  "and raise maintenance tickets."})
 
 
-# ── Gemini backend ────────────────────────────────────────────────────────────
-
-def _gemini_call(messages: list[dict], *, purpose: str) -> tuple[str, int, int]:
-    import urllib.request
-    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{GEMINI_MODEL}:generateContent?key={GEMINI_KEY}")
-    contents = [{"role": ("user" if m["role"] in ("user", "system") else "model"),
-                 "parts": [{"text": m["content"]}]} for m in messages]
-    body = json.dumps({"contents": contents}).encode()
-    req  = urllib.request.Request(
-        url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        raw = json.loads(resp.read())
-    text  = raw["candidates"][0]["content"]["parts"][0]["text"]
-    usage = raw.get("usageMetadata", {})
-    return (text,
-            usage.get("promptTokenCount",     _tok(str(contents))),
-            usage.get("candidatesTokenCount", _tok(text)))
-
-
 # ── public interface ──────────────────────────────────────────────────────────
 
 def llm_call(messages: list[dict], *, purpose: str) -> tuple[str, int, int]:
     """
-    Call the configured LLM backend.
+    Call the mock LLM backend.
 
     Returns (response_text, prompt_tokens, completion_tokens).
     purpose: 'nlu' | 'react'
     """
-    if BACKEND == "gemini" and GEMINI_KEY:
-        return _gemini_call(messages, purpose=purpose)
     text = _mock_nlu(messages) if purpose == "nlu" else _mock_react(messages)
     ptok = sum(_tok(m["content"]) for m in messages)
     ctok = _tok(text)

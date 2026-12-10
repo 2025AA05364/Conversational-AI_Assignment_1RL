@@ -1,26 +1,97 @@
-2026-12-11 00:21:12 [servicemate.evidence] INFO: evidence.py started — generating evaluation evidence
-2026-12-11 00:21:12 [servicemate.evidence] INFO: log_path=logs/run.log  pdf_path=report/report.pdf
-2026-12-11 00:21:12 [servicemate.evidence] INFO: Loaded 12 scenarios
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-001    check_availability          react=PASS (tok= 619)  baseline=PASS (tok=  82)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-002    check_availability          react=PASS (tok= 597)  baseline=PASS (tok=  91)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-003    book_room                   react=PASS (tok= 618)  baseline=FAIL (tok= 135)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-004    book_room                   react=PASS (tok= 616)  baseline=PASS (tok= 140)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-005    list_bookings               react=PASS (tok= 353)  baseline=PASS (tok=  58)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-006    room_info                   react=PASS (tok= 401)  baseline=PASS (tok=  63)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-007    raise_ticket                react=PASS (tok= 278)  baseline=PASS (tok= 123)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-008    out_of_scope                react=PASS (tok= 250)  baseline=PASS (tok=  69)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-009    smalltalk                   react=PASS (tok= 224)  baseline=PASS (tok=  63)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-010    book_room_multiturn         react=PASS (tok= 862)  baseline=FAIL (tok= 194)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-011    recall_memory               react=PASS (tok=  60)  baseline=FAIL (tok=  60)
-2026-12-11 00:21:12 [servicemate.evaluate] INFO: scenario S-012    save_preference             react=PASS (tok=  66)  baseline=FAIL (tok=  66)
-2026-12-11 00:21:12 [servicemate.evidence] INFO: SUMMARY react=12/12 baseline=8/12
-2026-12-11 00:21:12 [servicemate.evidence] INFO: cost_estimate session_tokens=1954  groq_qwen=$0.175860  gemini_pro=$4.673750  savings=96.2%
-2026-12-11 00:21:12 [servicemate.evidence] INFO: monthly_cost before=$5141.12 after=$193.45 sessions=1100
-2026-12-11 00:21:12 [servicemate.model_comparison] INFO: No API keys set — returning pre-recorded comparison results
-2026-12-11 00:21:12 [servicemate.evidence] INFO: model_comparison backend=mock accuracy=6/6 = 100% latency_ms=0.2 cost_per_call=$0.000000
-2026-12-11 00:21:12 [servicemate.evidence] INFO: model_comparison backend=gemini accuracy=6/6 = 100% latency_ms=5006.5 cost_per_call=$0.009888
-2026-12-11 00:21:12 [servicemate.evidence] INFO: model_comparison backend=groq accuracy=6/6 = 100% latency_ms=273.8 cost_per_call=$0.010155
-2026-12-11 00:21:12 [servicemate.evidence] INFO: prompt_v1 tokens=49 coverage=20%
-2026-12-11 00:21:12 [servicemate.evidence] INFO: prompt_v2 tokens=435 coverage=80%
-2026-12-11 00:21:12 [servicemate.evidence] INFO: evidence.py complete — log written to logs/run.log
-2026-12-11 00:21:12 [servicemate.evidence] INFO: PDF report written to report/report.pdf
+2026-12-11 02:01:08 [servicemate.evidence] INFO: evidence.py started — generating evaluation evidence
+2026-12-11 02:01:08 [servicemate.evidence] INFO: log_path=logs/run.log  pdf_path=report/report.pdf
+2026-12-11 02:01:08 [servicemate.evidence] INFO: Loaded 22 scenarios
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=131 completion_tok=43 latency_ms=5.3
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=192 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=351 completion_tok=40 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-001    check_availability          react=PASS (tok= 782)  baseline=PASS (tok=  82)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=136 completion_tok=47 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=206 completion_tok=29 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=310 completion_tok=27 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-002    check_availability          react=PASS (tok= 755)  baseline=PASS (tok=  91)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=128 completion_tok=45 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=196 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=354 completion_tok=26 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-003    book_room                   react=PASS (tok= 774)  baseline=FAIL (tok= 135)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=128 completion_tok=45 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=195 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=354 completion_tok=26 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-004    book_room                   react=PASS (tok= 773)  baseline=PASS (tok= 140)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=122 completion_tok=28 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=155 completion_tok=10 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=178 completion_tok=10 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-005    list_bookings               react=PASS (tok= 503)  baseline=PASS (tok=  58)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=124 completion_tok=31 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=164 completion_tok=13 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=208 completion_tok=11 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-006    room_info                   react=PASS (tok= 551)  baseline=PASS (tok=  63)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=131 completion_tok=32 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=199 completion_tok=37 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-007    raise_ticket                react=PASS (tok= 399)  baseline=PASS (tok= 123)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=129 completion_tok=32 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=171 completion_tok=39 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-008    out_of_scope                react=PASS (tok= 371)  baseline=PASS (tok=  69)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=123 completion_tok=32 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=165 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-009    smalltalk                   react=PASS (tok= 345)  baseline=PASS (tok=  63)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=125 completion_tok=35 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=125 completion_tok=41 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=209 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=367 completion_tok=26 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-010    book_room_multiturn         react=PASS (tok= 953)  baseline=FAIL (tok= 194)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=124 completion_tok=28 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-011    recall_memory               react=PASS (tok= 152)  baseline=FAIL (tok=  60)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=130 completion_tok=28 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-012    save_preference             react=PASS (tok= 158)  baseline=FAIL (tok=  66)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=123 completion_tok=35 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=169 completion_tok=16 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-013    cancel_booking              react=PASS (tok= 343)  baseline=FAIL (tok= 118)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=123 completion_tok=35 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=169 completion_tok=16 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-014    cancel_booking_denied       react=PASS (tok= 343)  baseline=PASS (tok= 119)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=135 completion_tok=47 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=204 completion_tok=29 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=253 completion_tok=13 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-015    check_availability_capacity  react=PASS (tok= 681)  baseline=PASS (tok=  90)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=133 completion_tok=46 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=201 completion_tok=28 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=276 completion_tok=20 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-016    check_availability_floor    react=PASS (tok= 704)  baseline=PASS (tok=  87)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=126 completion_tok=31 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=186 completion_tok=31 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-017    raise_ticket_novel          react=PASS (tok= 374)  baseline=PASS (tok= 117)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=123 completion_tok=32 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=165 completion_tok=39 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-018    out_of_scope_novel          react=PASS (tok= 359)  baseline=PASS (tok=  63)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=130 completion_tok=31 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-019    save_preference_shared      react=PASS (tok= 161)  baseline=FAIL (tok=  69)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=122 completion_tok=28 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=155 completion_tok=10 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=252 completion_tok=19 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-020    list_bookings_with_data     react=PASS (tok= 586)  baseline=PASS (tok=  58)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=122 completion_tok=27 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-021    raise_ticket_missing_location  react=PASS (tok= 149)  baseline=PASS (tok=  57)
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=129 completion_tok=47 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=200 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=358 completion_tok=40 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evaluate] INFO: scenario S-022    check_availability_single_room  react=PASS (tok= 799)  baseline=PASS (tok=  84)
+2026-12-11 02:01:08 [servicemate.evidence] INFO: SUMMARY react=22/22 baseline=16/22
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=131 completion_tok=43 latency_ms=0.1
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=192 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=351 completion_tok=40 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=128 completion_tok=45 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=247 completion_tok=25 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=405 completion_tok=26 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=nlu backend=mock prompt_tok=122 completion_tok=28 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=252 completion_tok=10 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.llm] INFO: llm_call purpose=react backend=mock prompt_tok=358 completion_tok=19 latency_ms=0.0
+2026-12-11 02:01:08 [servicemate.evidence] INFO: cost_estimate session_tokens=2447  groq_qwen=$0.220230  gemini_pro=$5.342500  savings=95.9%
+2026-12-11 02:01:08 [servicemate.evidence] INFO: monthly_cost before=$5876.75 after=$242.25 sessions=1100
+2026-12-11 02:01:08 [servicemate.model_comparison] INFO: No API keys set — returning pre-recorded comparison results
+2026-12-11 02:01:08 [servicemate.evidence] INFO: model_comparison backend=mock accuracy=6/6 = 100% latency_ms=0.2 cost_per_call=$0.000000
+2026-12-11 02:01:08 [servicemate.evidence] INFO: model_comparison backend=gemini accuracy=6/6 = 100% latency_ms=5006.5 cost_per_call=$0.009888
+2026-12-11 02:01:08 [servicemate.evidence] INFO: model_comparison backend=groq accuracy=6/6 = 100% latency_ms=273.8 cost_per_call=$0.010155
+2026-12-11 02:01:08 [servicemate.evidence] INFO: prompt_v1 tokens=49 coverage=20%
+2026-12-11 02:01:08 [servicemate.evidence] INFO: prompt_v2 tokens=435 coverage=80%
+2026-12-11 02:01:08 [servicemate.evidence] INFO: evidence.py complete — log written to logs/run.log
+2026-12-11 02:01:08 [servicemate.evidence] INFO: PDF report written to report/report.pdf

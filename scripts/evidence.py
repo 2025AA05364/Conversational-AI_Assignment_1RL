@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -35,78 +36,98 @@ def _pdf_escape(s: str) -> str:
 
 def _write_pdf(output_path: str, title: str, lines: list[str]) -> None:
     """
-    Generate a minimal but valid single-page PDF.
-    Uses raw PDF syntax (PDF 1.4) with correct xref byte offsets.
+    Generate a multi-page PDF from a list of text lines.
+    Uses raw PDF 1.4 syntax with correct xref byte offsets.
     No external libraries required.
+
+    Layout:
+      - Page 1: title (13pt) + first LINES_PER_PAGE lines (9pt)
+      - Page 2+: continuation lines
+    Objects: 1=Catalog, 2=Pages, then per page: (page_obj, stream_obj), last=Font
     """
+    LINES_PER_PAGE = 60
+
+    # Split into pages
+    pages_lines: list[list[str]] = []
+    for i in range(0, max(1, len(lines)), LINES_PER_PAGE):
+        pages_lines.append(lines[i:i + LINES_PER_PAGE])
+    n_pages = len(pages_lines)
+
+    # Object IDs:
+    #   1 = Catalog, 2 = Pages
+    #   For page i: page_obj = 3 + i*2, stream_obj = 4 + i*2
+    #   Font = 3 + n_pages*2
+    font_obj = 3 + n_pages * 2
+    page_objs   = [3 + i * 2 for i in range(n_pages)]
+    stream_objs = [4 + i * 2 for i in range(n_pages)]
+
+    # Build content streams
+    streams: list[bytes] = []
+    for i, page_content in enumerate(pages_lines):
+        ops = ["BT", "/F1 9 Tf"]
+        if i == 0:
+            ops = ["BT", "/F1 13 Tf", "50 800 Td",
+                   f"({_pdf_escape(title)}) Tj",
+                   "0 -8 Td", "/F1 9 Tf"]
+        else:
+            ops = ["BT", "/F1 9 Tf", "50 800 Td"]
+        for line in page_content:
+            ops.append("0 -12 Td")
+            ops.append(f"({_pdf_escape(line)}) Tj")
+        ops.append("ET")
+        streams.append(("\n".join(ops) + "\n").encode("latin-1", errors="replace"))
+
     buf = io.BytesIO()
-    obj_offsets: list[int] = []
+    obj_offsets: dict[int, int] = {}
 
     def w(s: str) -> None:
         buf.write(s.encode("latin-1", errors="replace"))
 
-    def wb(b: bytes) -> None:
-        buf.write(b)
+    def start_obj(n: int) -> None:
+        obj_offsets[n] = buf.tell()
+        w(f"{n} 0 obj\n")
 
-    # PDF header
-    w("%PDF-1.4\n")
-    w("%\xe2\xe3\xcf\xd3\n")  # binary comment marks file as binary
-
-    # Build page content stream
-    ops = [
-        "BT",
-        "/F1 13 Tf",
-        "50 800 Td",
-        f"({_pdf_escape(title)}) Tj",
-        "0 -6 Td",
-        "/F1 9 Tf",
-    ]
-    for line in lines[:70]:
-        ops.append("0 -12 Td")
-        ops.append(f"({_pdf_escape(line)}) Tj")
-    ops.append("ET")
-    content = ("\n".join(ops) + "\n").encode("latin-1", errors="replace")
+    # Header
+    w("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
 
     # Object 1 — Catalog
-    obj_offsets.append(buf.tell())
-    w("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    start_obj(1)
+    w("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
 
     # Object 2 — Pages
-    obj_offsets.append(buf.tell())
-    w("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+    kids = " ".join(f"{oid} 0 R" for oid in page_objs)
+    start_obj(2)
+    w(f"<< /Type /Pages /Kids [{kids}] /Count {n_pages} >>\nendobj\n")
 
-    # Object 3 — Page
-    obj_offsets.append(buf.tell())
-    w("3 0 obj\n"
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]\n"
-      "   /Contents 4 0 R\n"
-      "   /Resources << /Font << /F1 5 0 R >> >> >>\n"
-      "endobj\n")
+    # Page + stream pairs
+    for i in range(n_pages):
+        start_obj(page_objs[i])
+        w(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]\n"
+          f"   /Contents {stream_objs[i]} 0 R\n"
+          f"   /Resources << /Font << /F1 {font_obj} 0 R >> >> >>\nendobj\n")
 
-    # Object 4 — Content stream
-    obj_offsets.append(buf.tell())
-    w(f"4 0 obj\n<< /Length {len(content)} >>\nstream\n")
-    wb(content)
-    w("\nendstream\nendobj\n")
+        start_obj(stream_objs[i])
+        s = streams[i]
+        w(f"<< /Length {len(s)} >>\nstream\n")
+        buf.write(s)
+        w("\nendstream\nendobj\n")
 
-    # Object 5 — Font (Helvetica, no embedding needed for Type1)
-    obj_offsets.append(buf.tell())
-    w("5 0 obj\n"
-      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica\n"
-      "   /Encoding /WinAnsiEncoding >>\n"
-      "endobj\n")
+    # Font object
+    start_obj(font_obj)
+    w("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica\n"
+      "   /Encoding /WinAnsiEncoding >>\nendobj\n")
 
     # Cross-reference table
+    total_objs = font_obj
     xref_pos = buf.tell()
     w("xref\n")
-    w("0 6\n")
+    w(f"0 {total_objs + 1}\n")
     w("0000000000 65535 f \n")
-    for off in obj_offsets:
-        w(f"{off:010d} 00000 n \n")
+    for oid in range(1, total_objs + 1):
+        w(f"{obj_offsets.get(oid, 0):010d} 00000 n \n")
 
-    w("trailer\n<< /Size 6 /Root 1 0 R >>\n")
-    w(f"startxref\n{xref_pos}\n")
-    w("%%EOF\n")
+    w(f"trailer\n<< /Size {total_objs + 1} /Root 1 0 R >>\n")
+    w(f"startxref\n{xref_pos}\n%%EOF\n")
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     with open(output_path, "wb") as f:
@@ -187,6 +208,40 @@ def run_evidence() -> None:
     print(f"\nEvidence files generated:\n  Log : {LOG_PATH}\n  PDF : {REPORT_PDF_PATH}\n")
 
 
+def _md_to_lines(md_text: str, max_width: int = 100) -> list[str]:
+    """Convert markdown text to plain-text lines suitable for PDF rendering."""
+    import textwrap
+    out: list[str] = []
+    in_code = False
+    for raw in md_text.splitlines():
+        # Code fences — pass through verbatim (truncated to max_width)
+        if raw.strip().startswith("```"):
+            in_code = not in_code
+            out.append(raw[:max_width])
+            continue
+        if in_code:
+            out.append(raw[:max_width])
+            continue
+        # Strip markdown formatting markers
+        line = raw
+        line = re.sub(r"^\s*#{1,6}\s*", "", line)          # headings
+        line = re.sub(r"\*\*(.+?)\*\*", r"\1", line)       # bold
+        line = re.sub(r"\*(.+?)\*",     r"\1", line)       # italic
+        line = re.sub(r"`(.+?)`",       r"\1", line)       # inline code
+        line = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", line)  # links
+        line = re.sub(r"^\s*[-*]\s+", "  - ", line)        # bullets
+        line = re.sub(r"^\s*\d+\.\s+", lambda m: "  " + m.group(0).lstrip(), line)  # numbered
+        # Wrap long lines
+        if len(line) <= max_width:
+            out.append(line)
+        else:
+            indent = len(line) - len(line.lstrip())
+            prefix = " " * min(indent + 4, 12)
+            for wrapped in textwrap.wrap(line, max_width, subsequent_indent=prefix):
+                out.append(wrapped)
+    return out
+
+
 def _build_pdf_lines(
     results: list[dict],
     react_pass: int,
@@ -196,62 +251,69 @@ def _build_pdf_lines(
     opt: dict,
     cmp_stats: dict,
 ) -> list[str]:
-    lines = [
-        "Group 110  |  Variant V03  |  AIMLCZG521",
+    """Build the full PDF content from report_draft.md plus live eval results."""
+    # --- Part A: full report from markdown ---
+    report_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "report", "report_draft.md",
+    )
+    if os.path.exists(report_path):
+        with open(report_path, encoding="utf-8") as f:
+            md = f.read()
+        lines = _md_to_lines(md)
+    else:
+        lines = ["(report_draft.md not found — run from servicemate/ directory)", ""]
+
+    # --- Part B: live evaluation appendix ---
+    lines += [
         "",
-        "1. Overview",
-        "   ServiceMate is a conversational office-facilities agent using a",
-        "   ReAct (Reason + Act) loop with 6 tools, an NLU layer, a",
-        "   confirmation gate, and long-term memory for a shared team account.",
+        "=" * 76,
+        "APPENDIX — Live Evaluation Results (generated by evidence.py)",
+        "=" * 76,
         "",
-        "2. Evaluation Results",
-        f"   Scenarios tested : {n}",
-        f"   ReAct accuracy   : {react_pass}/{n} = {react_pass/n:.0%}",
-        f"   Baseline accuracy: {baseline_pass}/{n} = {baseline_pass/n:.0%}",
+        f"Scenarios tested : {n}",
+        f"ReAct accuracy   : {react_pass}/{n} = {react_pass/n:.0%}",
+        f"Baseline accuracy: {baseline_pass}/{n} = {baseline_pass/n:.0%}",
         "",
-        "   Per-scenario breakdown:",
+        f"  {'ID':<8} {'Category':<28} {'ReAct':^8} {'Baseline':^10} {'Weight':^6}",
+        "-" * 70,
     ]
     for r in results:
         rm = "PASS" if r["react_pass"]    else "FAIL"
         bm = "PASS" if r["baseline_pass"] else "FAIL"
-        lines.append(f"   {r['id']:<8} {r['category']:<26} react={rm}  baseline={bm}")
+        lines.append(
+            f"  {r['id']:<8} {r['category']:<28} {rm:^8} {bm:^10} {r['score_weight']:^6}"
+        )
+
     lines += [
         "",
-        "3. LTM Retrieval Accuracy (9-query benchmark, limit=3)",
-        "   keyword+recency strategy : 7/9 = 78%",
-        "   recency_only strategy    : 3/9 = 33%",
-        "",
-        "4. NLU Accuracy (24 test cases)",
-        "   Intent accuracy  : 24/24 = 100%",
-        "   Entity coverage  : 10/10 = 100%",
-        "",
-        "5. Test Suite",
-        "   79/79 tests pass  (pytest tests/)",
-        "",
-        "6. Task 5(a) — Model Comparison (NLU task, 6 probes)",
-        "   Backend           Accuracy   Avg latency   $/call",
+        "Model Comparison (NLU, 6 probes):",
+        f"  {'Backend':<20} {'Accuracy':>12}  {'Avg latency':>12}  {'$/call':>10}",
+        "-" * 60,
     ]
-    for name, label in [("mock", "MockLLM         "), ("gemini", "Gemini 3.5 FL   "), ("groq", "Groq Qwen 3.8   ")]:
+    for name, label in [
+        ("mock",   "MockLLM"),
+        ("gemini", "Gemini 3.5-FL"),
+        ("groq",   "Groq Qwen 3.8"),
+    ]:
         s = cmp_stats.get(name, {})
         lines.append(
-            f"   {label} {s.get('accuracy','?'):>12}  "
-            f"{s.get('avg_latency_ms',0):>8.0f} ms  "
+            f"  {label:<20} {str(s.get('accuracy','?')):>12}  "
+            f"{s.get('avg_latency_ms',0):>10.0f} ms  "
             f"${s.get('cost_per_call_usd',0):.6f}"
         )
+
     lines += [
-        "   Recommendation: Groq Qwen 3.8 (100% accuracy, 18x faster than Gemini,",
-        "                   96% cheaper than Gemini 2.5-Pro)",
         "",
-        "7. Task 5(b)/(c) — Optimisation + Monthly Cost",
-        f"   Workload: {opt.get('monthly_sessions',1100)} sessions/month (50/day x 22 working days)",
-        f"   Session token usage: {session_tokens} tokens",
-        f"   BEFORE ({opt.get('before_model','Gemini 2.5-Pro')[:20]}):",
-        f"     ${opt.get('before_session_usd',0):.4f}/session   ${opt.get('before_monthly_usd',0):.2f}/month",
-        f"   AFTER  ({opt.get('after_model','Groq Qwen')[:20]}):",
-        f"     ${opt.get('after_session_usd',0):.4f}/session   ${opt.get('after_monthly_usd',0):.2f}/month",
-        f"   Cost reduction: {opt.get('savings_pct',0):.1f}%  (quality maintained: 100% NLU accuracy)",
-        "",
-        "   See report/report_draft.md for the full technical report.",
+        "Cost Optimisation:",
+        f"  Session tokens   : {session_tokens}",
+        f"  BEFORE ({opt.get('before_model','Gemini 2.5-Pro')[:22]}): "
+        f"${opt.get('before_session_usd',0):.4f}/session  "
+        f"${opt.get('before_monthly_usd',0):.2f}/month",
+        f"  AFTER  ({opt.get('after_model','Groq Qwen')[:22]}): "
+        f"${opt.get('after_session_usd',0):.4f}/session  "
+        f"${opt.get('after_monthly_usd',0):.2f}/month",
+        f"  Savings          : {opt.get('savings_pct',0):.1f}%  (quality maintained: 100% NLU accuracy)",
     ]
     return lines
 

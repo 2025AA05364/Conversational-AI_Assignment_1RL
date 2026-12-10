@@ -20,19 +20,27 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import date
 from typing import Any
 
 from db.database import get_conn
-from mock_brain import llm_call
+from llm import call as llm_call
+from memory.store import MemoryStore
+from mock_brain import _resolve_date, _parse_times
 from pending import pending_clear, pending_load, pending_save
 from tools.base import ToolCtx, ToolError, ToolResult
 from tools.facilities import TOOLS
 
 _AFFIRM = re.compile(
-    r"\b(yes|yep|yeah|sure|ok|okay|confirm|go ahead|do it|please do|correct)\b", re.I
+    r"\b(yes|yep|yup|yeah|sure|sure thing|ok|okay|k|confirm|confirmed|"
+    r"go ahead|do it|do that|please do|please|correct|that'?s right|"
+    r"absolutely|definitely|of course|affirmative|proceed|sounds good|"
+    r"great|perfect|fine|alright|all right|why not)\b", re.I
 )
 _DENY = re.compile(
-    r"\b(no|nope|don't|dont|cancel that|stop|never mind|nevermind)\b", re.I
+    r"\b(no|nope|nah|don'?t|dont|cancel that|stop|never mind|nevermind|"
+    r"not now|actually no|hold on|skip it|abort|negative|no thanks|"
+    r"wait|on second thought|forget it|leave it)\b", re.I
 )
 
 MAX_STEPS = 5
@@ -75,16 +83,17 @@ class Agent:
         *,
         account_id:   str = "ACC-100",
         member_id:    str = "MEM-1",
-        session_date: str = "2026-01-15",
+        session_date: str = "",
         session_id:   str = "S-1",
     ):
         self.conn         = conn
         self.account_id   = account_id
         self.member_id    = member_id
-        self.session_date = session_date
+        self.session_date = session_date or date.today().isoformat()
         self.session_id   = session_id
         self.turn         = 0
         self.slots:  dict = {}
+        self.mem          = MemoryStore(conn, account_id, member_id)
         self.history      = _History()
         self.call_log: list[dict] = []
         self.pending: dict | None = pending_load(conn, account_id, member_id)
@@ -104,7 +113,10 @@ class Agent:
 
         # Understand
         nlu = self._run_nlu(user_text)
-        self.slots.update(nlu.get("entities", {}))
+        new_entities = nlu.get("entities", {})
+        self.slots.update(new_entities)
+        self._normalize_slots()  # Fix B: coerce natural-language dates/times to ISO
+
         # Ticket: carry room as location if location is missing
         if nlu.get("intent") == "raise_ticket":
             if "room" in self.slots and "location" not in self.slots:
@@ -112,14 +124,55 @@ class Agent:
             if "description" not in self.slots and len(user_text) >= 8:
                 self.slots["description"] = user_text.strip()
 
-        # Dispatch memory intents directly (no tool call needed).
+        # Slot-fill continuation: if intent is unknown, try to resume a remembered
+        # pending intent — but only when the user's reply looks like the missing slot,
+        # not when they switched to a different topic.
         intent = nlu.get("intent", "unknown")
+        if intent == "unknown":
+            pending = self.slots.get("_pending_intent")
+            if pending == "book_room":
+                # Continue booking slot-fill unconditionally (bare dates/times look
+                # like "unknown" intent to the NLU).
+                intent = "book_room"
+                nlu["intent"] = intent
+            elif pending == "cancel_booking":
+                # Continue cancel flow only when user supplied a booking ID.
+                if re.search(r"\bBK-[0-9a-fA-F]{8}\b", user_text, re.I):
+                    intent = "cancel_booking"
+                    nlu["intent"] = intent
+                else:
+                    self.slots.pop("_pending_intent", None)
+            elif pending == "raise_ticket":
+                # Continue ticket slot-fill when reply looks like a location or
+                # problem description (short phrase, no question mark, no verb "show/list/what").
+                looks_like_slot = (
+                    len(user_text.split()) <= 10
+                    and not re.search(r"\b(show|list|what|do i|my|have|check)\b", user_text, re.I)
+                )
+                if looks_like_slot:
+                    intent = "raise_ticket"
+                    nlu["intent"] = intent
+                else:
+                    self.slots.pop("_pending_intent", None)
+            elif all(k in self.slots for k in ("date", "start", "end")):
+                intent = "check_availability"
+                nlu["intent"] = intent
+            elif "booking_id" in self.slots:
+                intent = "cancel_booking"
+                nlu["intent"] = intent
+        # Remember actionable intents so follow-up slot fills stay on track
+        if intent in ("book_room", "cancel_booking", "raise_ticket"):
+            self.slots["_pending_intent"] = intent
+        # Clear remembered intent once all required slots are present
+        if (self.slots.get("_pending_intent") == "book_room"
+                and all(k in self.slots for k in ("date", "start", "end"))):
+            self.slots.pop("_pending_intent", None)
         if intent == "recall_memory":
-            return self._finish("(Long-term memory module — Task 4)")
+            return self._finish(self.mem.recall_text())
         if intent == "save_preference":
             return self._finish(self._propose_save(user_text))
         if intent == "forget_memory":
-            return self._finish("(Forget not implemented in this module)")
+            return self._finish(self._do_forget(user_text))
 
         # Plan → Act → Observe → Respond
         return self._finish(self._react_loop(nlu, user_text))
@@ -128,8 +181,13 @@ class Agent:
 
     def _run_nlu(self, user_text: str) -> dict:
         sys_msg = (
-            f"Extract JSON: intent, entities, missing, out_of_scope, "
-            f"requires_confirmation.\nSESSION_DATE: {self.session_date}"
+            f"Extract intent and entities from the user message. "
+            f"Return ONLY valid JSON with keys: intent, entities, missing, out_of_scope, requires_confirmation.\n"
+            f"Valid intents: check_availability, book_room, cancel_booking, raise_ticket, "
+            f"list_bookings, room_info, recall_memory, forget_memory, save_preference, smalltalk, out_of_scope.\n"
+            f"Dates must be YYYY-MM-DD (resolve 'tomorrow', 'next Monday' etc. relative to SESSION_DATE).\n"
+            f"Times must be HH:MM 24h format.\n"
+            f"SESSION_DATE: {self.session_date}"
         )
         messages = [{"role": "system", "content": sys_msg},
                     {"role": "user",   "content": user_text}]
@@ -137,23 +195,55 @@ class Agent:
         text, ptok, ctok = llm_call(messages, purpose="nlu")
         ms = (time.perf_counter() - t0) * 1000
         self._log("Understand", "nlu", ptok, ctok, ms)
-        try:
-            return json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-        except Exception:
-            return {"intent": "unknown", "entities": {}, "missing": [],
-                    "out_of_scope": False}
+        return self._parse_json(text, fallback={
+            "intent": "unknown", "entities": {}, "missing": [], "out_of_scope": False
+        })
 
     # ── Plan ──────────────────────────────────────────────────────────────────
 
+    # Aliases for tool names a real LLM might hallucinate
+    _TOOL_ALIASES: dict[str, str] = {
+        "search_rooms":           "check_room_availability",
+        "find_rooms":             "check_room_availability",
+        "room_availability":      "check_room_availability",
+        "list_bookings":          "list_my_bookings",
+        "get_bookings":           "list_my_bookings",
+        "my_bookings":            "list_my_bookings",
+        "room_info":              "get_room_info",
+        "get_room_details":       "get_room_info",
+        "room_details":           "get_room_info",
+        "make_booking":           "book_room",
+        "create_booking":         "book_room",
+        "reserve_room":           "book_room",
+        "delete_booking":         "cancel_booking",
+        "remove_booking":         "cancel_booking",
+        "submit_ticket":          "raise_maintenance_ticket",
+        "create_ticket":          "raise_maintenance_ticket",
+        "raise_ticket":           "raise_maintenance_ticket",
+        "log_ticket":             "raise_maintenance_ticket",
+        "maintenance_ticket":     "raise_maintenance_ticket",
+    }
+
     def _decide(self, nlu: dict, scratchpad: list, user_text: str) -> dict:
         state = json.dumps({
-            "nlu": nlu, "slots": self.slots,
-            "scratchpad": scratchpad, "raw_user": user_text,
+            "nlu": nlu,
+            # Exclude internal housekeeping keys so LLM doesn't see _pending_intent
+            "slots": {k: v for k, v in self.slots.items() if not k.startswith("_")},
+            "scratchpad": scratchpad,
+            "raw_user": user_text,
             "session_date": self.session_date,
         })
+        tool_desc = (
+            "check_room_availability (find free rooms), "
+            "list_my_bookings (show my reservations), "
+            "get_room_info (room details), "
+            "book_room (reserve a room), "
+            "cancel_booking (cancel a booking), "
+            "raise_maintenance_ticket (report a facility issue)"
+        )
         sys_p = (
             "You are ServiceMate, an office facilities assistant.\n"
-            "Available tools: " + ", ".join(TOOLS) + "\n"
+            f"Available tools: {tool_desc}\n"
             'Reply ONLY with JSON: {"thought":str,"tool":str|null,'
             '"args":object,"ask_user":str|null,"final":str|null}'
         )
@@ -164,14 +254,33 @@ class Agent:
         text, ptok, ctok = llm_call(messages, purpose="react")
         ms = (time.perf_counter() - t0) * 1000
         self._log("Plan", "react", ptok, ctok, ms)
-        try:
-            return json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-        except Exception:
-            return {"final": "Sorry, I had trouble there. Could you rephrase?"}
+        return self._parse_json(text, fallback={
+            "final": "Sorry, I had trouble there. Could you rephrase?"
+        })
 
     # ── ReAct loop ────────────────────────────────────────────────────────────
 
+    _SLOT_LABELS = {
+        "date": "which date",
+        "start": "what start time",
+        "end": "what end time",
+    }
+
     def _react_loop(self, nlu: dict, user_text: str) -> str:
+        # Guard: enforce required slots before hitting the LLM so real LLMs
+        # (Groq, Gemini) cannot hallucinate default values for missing fields.
+        intent = nlu.get("intent", "unknown")
+        if intent in ("book_room", "check_availability"):
+            missing = [f for f in ("date", "start", "end") if not self.slots.get(f)]
+            if missing:
+                return "Could you tell me " + ", ".join(
+                    self._SLOT_LABELS.get(f, f) for f in missing
+                ) + "?"
+        elif intent == "cancel_booking" and not self.slots.get("booking_id"):
+            return "Which booking ID should I cancel?"
+        elif intent == "raise_ticket" and not self.slots.get("location"):
+            return "Which room or area is affected?"
+
         scratchpad: list[dict] = []
         failed: set[str]       = set()
         for _ in range(MAX_STEPS):
@@ -214,6 +323,8 @@ class Agent:
     # ── Act ───────────────────────────────────────────────────────────────────
 
     def _run_tool(self, name: str, args: dict) -> ToolResult | None:
+        # Resolve hallucinated tool names to canonical names
+        name = self._TOOL_ALIASES.get(name, name)
         fn = TOOLS.get(name)
         if fn is None:
             return None
@@ -238,6 +349,10 @@ class Agent:
             self.pending = None
             pending_clear(self.conn, self.account_id, self.member_id)
             if p["kind"] == "save_pref":
+                payload = p.get("payload", {})
+                self.mem.save(payload.get("key", "preference"),
+                              payload.get("value", ""),
+                              scope=payload.get("scope", "private"))
                 self.slots.clear()
                 return "Got it — I'll remember that."
             result = self._run_tool(p["tool"], p["args"])
@@ -268,7 +383,60 @@ class Agent:
         label = "for the whole account" if shared else "for you"
         return f'You said: "{value}". Shall I save this {label}? (yes/no)'
 
+    def _do_forget(self, user_text: str) -> str:
+        term = re.sub(r"^.*\bforget\b\s*", "", user_text, flags=re.I).strip(" .?")
+        term = re.sub(r"^(my|that|about)\s+", "", term, flags=re.I).strip()
+        removed = sum(
+            self.mem.forget(f["key"]) for f in self.mem.visible()
+            if term and (term.lower() in f["key"].lower()
+                         or term.lower() in f["value"].lower()))
+        return (f"Done — forgotten. ({removed} item(s) removed.)"
+                if removed else "I didn't find anything matching that to forget.")
+
     # ── helpers ───────────────────────────────────────────────────────────────
+
+    def _parse_json(self, text: str, fallback: dict) -> dict:
+        """Extract the first valid JSON object from LLM output.
+
+        Handles:
+        - <think>...</think> chain-of-thought tags (Qwen, Deepseek)
+        - ```json ... ``` markdown fences
+        - Trailing explanation text after the JSON object
+        - Greedy regex false starts
+        """
+        # Strip chain-of-thought tags
+        clean = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I).strip()
+        # Strip markdown code fences
+        clean = re.sub(r"```(?:json)?\s*", "", clean).strip()
+        try:
+            idx = clean.index("{")
+            obj, _ = json.JSONDecoder().raw_decode(clean, idx)
+            if isinstance(obj, dict):
+                return obj
+        except (ValueError, json.JSONDecodeError):
+            pass
+        return fallback
+
+    def _normalize_slots(self) -> None:
+        """Normalize date/time slots that a real LLM may return as natural language."""
+        if "date" in self.slots:
+            d = str(self.slots["date"])
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", d):
+                resolved = _resolve_date(d, self.session_date)
+                if resolved:
+                    self.slots["date"] = resolved
+                else:
+                    self.slots.pop("date", None)
+        for key in ("start", "end"):
+            if key in self.slots:
+                t = str(self.slots[key])
+                if not re.match(r"^\d{2}:\d{2}$", t):
+                    parsed_s, parsed_e = _parse_times(t)
+                    val = parsed_s if key == "start" else parsed_e
+                    if val:
+                        self.slots[key] = val
+                    else:
+                        self.slots.pop(key, None)
 
     def _log(self, stage: str, purpose: str,
              ptok: int, ctok: int, ms: float) -> None:
