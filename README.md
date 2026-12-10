@@ -1,37 +1,59 @@
-# ServiceMate — Individual Contribution (Dinesh B M)
+# ServiceMate
 **Group 110 | Variant V03 | AIMLCZG521**
-**Author: Dinesh B M (2025AA05364)**
 
-## Tasks Covered
-- **Task 1** — Agent architecture: SQLite schema, 6 domain tools, ReAct lifecycle
-- **Task 2** — NLU: intent detection (11 intents), entity extraction, Gemini + mock backends
+Conversational agent for an office facilities desk — room bookings, availability checks, maintenance tickets, and shared/private memory for a shared team account.
+
+## Contributors
+
+| Member | ID | Tasks |
+|--------|----|-------|
+| Dinesh B M | 2025AA05364 | Task 1 (agent architecture), Task 2 (NLU) |
+| Twinkle Jhamb | 2025AA05367 | Task 1 (ReAct agent, tools, DB), Task 3 (confirmation gate, restart recovery) |
 
 ## File Map
+
+### Member 1 — Dinesh B M
 
 | File | Purpose |
 |------|---------|
 | `app.py` | Application orchestration (database + tools + ReAct agent) |
 | `structured.py` | Structured output schema and NLU validation |
-| `prompts/system_prompt_v1.txt` | Initial system prompt |
-| `prompts/system_prompt_v2.txt` | Improved system prompt (V03 rules, tool list) |
-| `mock_brain.py` | Mock LLM implementation (intent detection + entity extraction) |
+| `mock_brain.py` | Mock LLM (intent detection + entity extraction + Gemini backend) |
 | `extract_lifecycle.py` | Agent lifecycle demo + NLU accuracy evaluation |
 | `streamlit_app.py` | Streamlit chat interface |
+| `prompts/system_prompt_v1.txt` | Initial system prompt |
+| `prompts/system_prompt_v2.txt` | Improved system prompt (V03 rules, tool list) |
 | `.streamlit/config.toml` | UI theme configuration |
+
+### Member 2 — Twinkle Jhamb
+
+| File | Purpose |
+|------|---------|
+| `agent.py` | Core ReAct agent (Understand → Plan → Act → Observe → Respond) |
+| `baseline.py` | Baseline single-turn agent (evaluation comparison) |
+| `tools/base.py` | Tool definitions — ToolError, ToolCtx, ToolResult, validators |
+| `tools/facilities.py` | 6 office facilities tools + TOOLS registry |
+| `db/database.py` | SQLite schema, get_conn(), reset_db(), seed() |
+| `pending.py` | Pending action persistence (Task 3c/3d confirmation gate) |
+| `tests/test_agent.py` | Agent behaviour tests (16 cases) |
+| `tests/test_tools.py` | Tool unit tests (25 cases) |
+| `tests/test_restart.py` | Restart recovery tests (8 cases) |
 
 ## Quick Start
 
 ```bash
-# Task 1 — agent lifecycle demo + token trace
+# Agent lifecycle demo + NLU accuracy eval (Task 1 & 2)
 python3 extract_lifecycle.py
-
-# Task 2 — NLU accuracy eval (included in above, or standalone)
-python3 -c "from extract_lifecycle import run_nlu_eval; run_nlu_eval()"
 
 # Interactive REPL
 python3 app.py
 
-# Web UI (requires: pip install streamlit)
+# Run all tests (Task 3)
+pip install pytest
+pytest tests/ -v
+
+# Web UI
+pip install streamlit
 streamlit run streamlit_app.py
 ```
 
@@ -51,14 +73,15 @@ python3 app.py
 User utterance
       │
       ▼
- Understand ── mock_brain.llm_call(purpose='nlu')
+ Understand ── mock_brain.llm_call(purpose='nlu')        [Member 1]
       │         detect_intent() + extract_entities()
       ▼         structured.parse_nlu() validates output
- Plan/Think ── mock_brain.llm_call(purpose='react')
+ Plan/Think ── mock_brain.llm_call(purpose='react')       [Member 2]
       │         ReAct step: tool | ask_user | final
       ▼
-    Act ─────── TOOLS[tool_name](ctx, args)
-      │         write tools: needs_confirmation gate
+    Act ─────── tools/facilities.TOOLS[name](ctx, args)   [Member 2]
+      │         write tools → needs_confirmation gate
+      │         pending saved to DB (survives restart)
       ▼
   Observe ───── append to scratchpad
       │
@@ -66,8 +89,8 @@ User utterance
   Respond ───── natural-language answer to user
 ```
 
-### V03 Shared Account
+## V03 Shared Account Design
 - All members share one `account_id` (ACC-100).
 - `memory_facts.scope='shared'` → visible to all members.
 - `memory_facts.scope='private'` → visible only to that member.
-- Bookings and tickets are member-scoped (no cross-member cancellation).
+- Bookings and tickets are member-scoped — no cross-member cancellation.
