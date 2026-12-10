@@ -1,0 +1,5 @@
+# No third-party dependencies — stdlib only (Python 3.10+).
+# Optional Gemini backend:
+#   pip install  (nothing required — uses urllib.request)
+# Optional Streamlit UI:
+#   pip install streamlit
