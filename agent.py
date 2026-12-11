@@ -119,6 +119,27 @@ class Agent:
         # Understand
         nlu = self._run_nlu(user_text)
         new_entities = nlu.get("entities", {})
+
+        previous_intent = self.slots.get("_pending_intent")
+        current_intent = nlu.get("intent", "unknown")
+
+        # Start a clean modification workflow.
+        if (
+            current_intent == "modify_booking"
+            and previous_intent != "modify_booking"
+        ):
+            self.slots.clear()
+
+        # Clear stale modification details when switching
+        # to another recognised intent.
+        elif (
+            previous_intent == "modify_booking"
+            and current_intent not in (
+                "modify_booking", "unknown"
+            )
+        ):
+            self.slots.clear()
+
         self.slots.update(new_entities)
         self._normalize_slots()  # Fix B: coerce natural-language dates/times to ISO
 
@@ -141,12 +162,24 @@ class Agent:
                 intent = "book_room"
                 nlu["intent"] = intent
             elif pending == "cancel_booking":
-                # Continue cancel flow only when user supplied a booking ID.
-                if re.search(r"\bBK-[0-9a-fA-F]{8}\b", user_text, re.I):
+                # Continue cancel flow only when a booking ID
+                # is explicitly supplied.
+                if re.search(
+                    r"\bBK-[0-9a-fA-F]{8}\b",
+                    user_text,
+                    re.I
+                ):
                     intent = "cancel_booking"
                     nlu["intent"] = intent
                 else:
                     self.slots.pop("_pending_intent", None)
+
+            elif pending == "modify_booking":
+                # Continue the existing modification workflow.
+                intent = "modify_booking"
+                nlu["intent"] = intent
+                nlu["requires_confirmation"] = True
+
             elif pending == "raise_ticket":
                 # Continue ticket slot-fill when reply looks like a location or
                 # problem description (short phrase, no question mark, no verb "show/list/what").
@@ -162,9 +195,11 @@ class Agent:
             elif all(k in self.slots for k in ("date", "start", "end")):
                 intent = "check_availability"
                 nlu["intent"] = intent
-            elif "booking_id" in self.slots:
-                intent = "cancel_booking"
-                nlu["intent"] = intent
+            elif "booking_id" in new_entities:
+                return self._finish(
+                    "Would you like to modify or cancel "
+                    "this booking? Please specify."
+                )
         # Remember actionable intents so follow-up slot fills stay on track
         if intent in ("book_room", "cancel_booking", "modify_booking", "raise_ticket"):
             self.slots["_pending_intent"] = intent
@@ -287,11 +322,13 @@ class Agent:
                 return "Could you tell me " + ", ".join(
                     self._SLOT_LABELS.get(f, f) for f in missing
                 ) + "?"
-        elif (
-          intent in ("cancel_booking", "modify_booking")
-          and not self.slots.get("booking_id")
-        ):
-            return "Which booking ID should I cancel?"
+        elif intent == "cancel_booking":
+            if not self.slots.get("booking_id"):
+                return "Which booking ID should I cancel?"
+
+        elif intent == "modify_booking":
+            if not self.slots.get("booking_id"):
+                return "Which booking ID would you like to modify?"
         elif intent == "raise_ticket" and not self.slots.get("location"):
             return "Which room or area is affected?"
 
