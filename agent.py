@@ -626,10 +626,7 @@ class Agent:
     def _do_forget(self, user_text: str) -> str:
         term = re.sub(r"^.*\bforget\b\s*", "", user_text, flags=re.I).strip(" .?")
         term = re.sub(r"^(my|that|about)\s+", "", term, flags=re.I).strip()
-        removed = sum(
-            self.mem.forget(f["key"]) for f in self.mem.visible()
-            if term and (term.lower() in f["key"].lower()
-                         or term.lower() in f["value"].lower()))
+        removed = self.mem.forget_matching(term)
         return (f"Done — forgotten. ({removed} item(s) removed.)"
                 if removed else "I didn't find anything matching that to forget.")
 

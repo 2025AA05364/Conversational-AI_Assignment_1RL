@@ -10,12 +10,39 @@ LTM accuracy benchmark (9 queries, limit=3):
 
 Author: Member 3
 """
+from contextlib import closing
+
 import pytest
+from agent import Agent
+from app import Agent as CliAgent
 from db.database import get_conn, reset_db, seed
 from memory.store import MemoryStore
 from memory.short_term import ShortTermMemory
 from tokens import TokenBudget, count_tokens, count_message_tokens
 from conversation import ConversationState
+
+
+@pytest.mark.parametrize("agent_class", [Agent, CliAgent])
+def test_forget_one_preference_preserves_same_key_after_restart(tmp_path, agent_class, monkeypatch):
+    monkeypatch.setenv("SERVICEMATE_LLM", "mock")
+    path = str(tmp_path / "memory.db")
+    with closing(get_conn(path)) as db:
+        seed(db)
+        owner = MemoryStore(db, "ACC-100", "MEM-1")
+        owner.save("preference", "quiet rooms", scope="private")
+        owner.save("preference", "projector rooms", scope="shared")
+        other = MemoryStore(db, "ACC-100", "MEM-2")
+        other.save("preference", "quiet rooms", scope="private")
+
+    with closing(get_conn(path)) as db:
+        reply = agent_class(db).handle_turn("Forget quiet rooms")
+        assert "1 item(s) removed" in reply
+
+    with closing(get_conn(path)) as db:
+        owner = MemoryStore(db, "ACC-100", "MEM-1")
+        other = MemoryStore(db, "ACC-100", "MEM-2")
+        assert {fact["value"] for fact in owner.visible()} == {"projector rooms"}
+        assert {fact["value"] for fact in other.visible()} == {"projector rooms", "quiet rooms"}
 
 
 @pytest.fixture

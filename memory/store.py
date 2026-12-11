@@ -128,6 +128,30 @@ class MemoryStore:
         self._conn.commit()
         return cur.rowcount
 
+    def forget_matching(self, term: str) -> int:
+        """Delete only visible facts whose own key or value contains the term."""
+        term = term.strip().casefold()
+        if not term:
+            return 0
+        matches = [
+            (self._account_id, None if fact["scope"] == "shared" else self._member_id,
+             fact["scope"], fact["key"], fact["value"], fact["updated_at"])
+            for fact in self.visible()
+            if term in fact["key"].casefold() or term in fact["value"].casefold()
+        ]
+        if not matches:
+            return 0
+        cursor = self._conn.executemany(
+            """
+            DELETE FROM memory_facts
+            WHERE account_id = ? AND member_id IS ? AND scope = ?
+              AND key = ? AND value = ? AND updated_at = ?
+            """,
+            matches,
+        )
+        self._conn.commit()
+        return cursor.rowcount
+
     # ── read ──────────────────────────────────────────────────────────────────
 
     def visible(self) -> list[dict]:
