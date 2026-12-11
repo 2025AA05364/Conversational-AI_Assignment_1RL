@@ -32,10 +32,15 @@ from tools.base import ToolCtx, ToolError, ToolResult
 from tools.facilities import TOOLS
 
 _AFFIRM = re.compile(
-    r"\b(yes|yep|yup|yeah|sure|sure thing|ok|okay|k|confirm|confirmed|"
-    r"go ahead|do it|do that|please do|please|correct|that'?s right|"
-    r"absolutely|definitely|of course|affirmative|proceed|sounds good|"
-    r"great|perfect|fine|alright|all right|why not)\b", re.I
+    r"^\s*(?:yes|yep|yup|yeah|sure|sure thing|"
+    r"ok|okay|k|confirm|confirmed|go ahead|"
+    r"do it|do that|please do|correct|that'?s right|"
+    r"absolutely|definitely|of course|affirmative|"
+    r"proceed|sounds good|great|perfect|fine|"
+    r"alright|all right|why not|"
+    r"yes,?\s+please|yes,?\s+go ahead)"
+    r"[.!]?\s*$",
+    re.I
 )
 _DENY = re.compile(
     r"\b(no|nope|nah|don'?t|dont|cancel that|stop|never mind|nevermind|"
@@ -341,27 +346,216 @@ class Agent:
 
     def _resolve_pending(self, user_text: str) -> str | None:
         p = self.pending
-        if _DENY.search(user_text) and not _AFFIRM.search(user_text):
+
+        # NEW: Handle booking time amendments before yes/no.
+        if (
+            p.get("kind") == "tool"
+            and self._TOOL_ALIASES.get(
+                p.get("tool"), p.get("tool")
+            ) == "book_room"
+        ):
+            times = re.findall(
+                r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b"
+                r"|\b\d{1,2}:\d{2}\b",
+                user_text,
+                re.I
+            )
+
+            if times or re.search(
+                r"\b(?:change|update|adjust|reschedule|time|instead)\b",
+                user_text,
+                re.I
+            ):
+                # Block confirmation of the old slot until
+                # a valid amendment has been provided.
+                p.setdefault("payload", {})[
+                    "time_revision_required"
+                ] = True
+
+                pending_save(
+                    self.conn,
+                    self.account_id,
+                    self.member_id,
+                    p
+                )
+
+                # Require both revised times.
+                if len(times) != 2:
+                    return (
+                        "Please provide both new times, "
+                        "e.g. 10 am to 10:30 am."
+                    )
+
+                start, end = _parse_times(
+                    " to ".join(times)
+                )
+
+                # Validate the time range.
+                if not start or not end or start >= end:
+                    return (
+                        "Invalid time range. "
+                        "Please provide both new times."
+                    )
+
+                # Preserve the existing room and date.
+                # Do not execute the booking yet.
+                args = {
+                    **p["args"],
+                    "start": start,
+                    "end": end,
+                    "confirm": False
+                }
+
+                # Validate the revised booking.
+                preview = self._run_tool(
+                    "book_room", args
+                )
+
+                if (
+                    not preview
+                    or not preview.ok
+                    or not preview.needs_confirmation
+                ):
+                    return (
+                        preview.message
+                        if preview
+                        else "Unable to validate booking."
+                    ) + " Please provide new times."
+
+                # Check availability for the revised slot.
+                free = self._run_tool(
+                    "check_room_availability",
+                    {
+                        "date": args["date"],
+                        "start": start,
+                        "end": end
+                    }
+                )
+
+                if not free or not free.ok:
+                    return (
+                        "Unable to check availability. "
+                        "Please provide new times."
+                    )
+
+                if not any(
+                    r["name"].lower()
+                    == args["room"].lower()
+                    for r in (free.data or [])
+                ):
+                    return (
+                        "Room unavailable at the revised time. "
+                        "Please provide new times."
+                    )
+
+                # Replace the old pending action.
+                self.pending = {
+                    **p,
+                    "description": preview.confirmation_preview,
+                    "args": {
+                        **args,
+                        "confirm": True
+                    },
+                    "payload": {}
+                }
+
+                # Persist the revised pending action.
+                pending_save(
+                    self.conn,
+                    self.account_id,
+                    self.member_id,
+                    self.pending
+                )
+
+                # Synchronise conversation slots.
+                self.slots.update({
+                    "room": args["room"],
+                    "date": args["date"],
+                    "start": start,
+                    "end": end
+                })
+
+                # Request fresh confirmation.
+                return (
+                    "I've updated your booking time. "
+                    f"{preview.confirmation_preview} "
+                    "Shall I go ahead? (yes/no)"
+                )
+
+        # Cancellation logic.
+        if (
+            _DENY.search(user_text)
+            and not _AFFIRM.search(user_text)
+        ):
             self.pending = None
-            pending_clear(self.conn, self.account_id, self.member_id)
-            return "No problem, I won't do that. Anything else?"
+
+            pending_clear(
+                self.conn,
+                self.account_id,
+                self.member_id
+            )
+
+            self.slots.clear()
+
+            return (
+                "No problem, I won't do that. "
+                "Anything else?"
+            )
+
+        # Execute only after explicit confirmation.
         if _AFFIRM.search(user_text):
+
+            # NEW: Never approve the old booking if
+            # a requested time amendment has failed.
+            if p.get("payload", {}).get(
+                "time_revision_required"
+            ):
+                return (
+                    "Please provide valid new times "
+                    "or say no to cancel."
+                )
+
             self.pending = None
-            pending_clear(self.conn, self.account_id, self.member_id)
+
+            pending_clear(
+                self.conn,
+                self.account_id,
+                self.member_id
+            )
+
+            # Preserve existing memory functionality.
             if p["kind"] == "save_pref":
                 payload = p.get("payload", {})
-                self.mem.save(payload.get("key", "preference"),
-                              payload.get("value", ""),
-                              scope=payload.get("scope", "private"))
+
+                self.mem.save(
+                    payload.get("key", "preference"),
+                    payload.get("value", ""),
+                    scope=payload.get("scope", "private")
+                )
+
                 self.slots.clear()
+
                 return "Got it — I'll remember that."
-            result = self._run_tool(p["tool"], p["args"])
+
+            # Execute the confirmed action.
+            result = self._run_tool(
+                p["tool"], p["args"]
+            )
+
             self.slots.clear()
+
             if result and result.ok:
                 return result.message
-            return (result.message if result else "That didn't go through.") + \
-                   " Nothing was changed."
-        return f"Just to confirm: {p['description']} (yes/no)"
+
+            return (
+                result.message
+                if result
+                else "That didn't go through."
+            ) + " Nothing was changed."
+
+        return (
+            f"Just to confirm: {p['description']} (yes/no)"
+        )
 
     # ── memory helpers ────────────────────────────────────────────────────────
 
