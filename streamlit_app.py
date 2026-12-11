@@ -1007,7 +1007,7 @@ with st.sidebar:
     session_date = st.date_input(
         "Session date",
         value=date.today(),
-        min_value=date(2025, 1, 1),
+        min_value=date.today(),
         max_value=date(2030, 12, 31),
         key="session_date",
     ).strftime("%Y-%m-%d")
