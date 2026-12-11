@@ -427,10 +427,11 @@ class Agent:
 
 if __name__ == "__main__":
     from db.database import ensure_seeded, _DB_FILE
+    from agent import Agent as CoreAgent
 
     ensure_seeded(_DB_FILE)
     conn = get_conn(_DB_FILE)
-    agent = Agent(conn)
+    agent = CoreAgent(conn)
     print("ServiceMate  (type 'quit' to exit)\n")
     while True:
         try:
