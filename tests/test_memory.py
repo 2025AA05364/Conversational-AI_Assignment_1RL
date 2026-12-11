@@ -62,6 +62,43 @@ def test_save_private_fact_visible_to_owner(conn):
     assert any(f["key"] == "floor_pref" for f in visible)
 
 
+def test_quick_note_is_saved_as_private_member_memory(conn):
+    store = MemoryStore(conn, "ACC-100", "MEM-1")
+    key = store.save_note("I prefer quiet rooms away from the elevator.")
+
+    saved = next(f for f in store.visible() if f["key"] == key)
+    assert saved["value"] == "I prefer quiet rooms away from the elevator."
+    assert saved["scope"] == "private"
+
+
+def test_quick_note_is_not_visible_to_another_member(conn):
+    owner = MemoryStore(conn, "ACC-100", "MEM-1")
+    other = MemoryStore(conn, "ACC-100", "MEM-2")
+    owner.save_note("Please remember my desk is near the window.")
+
+    assert any("near the window" in f["value"] for f in owner.visible())
+    assert not any("near the window" in f["value"] for f in other.visible())
+
+
+def test_saving_same_quick_note_does_not_create_duplicates(conn):
+    store = MemoryStore(conn, "ACC-100", "MEM-1")
+    first_key = store.save_note("I prefer a quiet workspace.")
+    second_key = store.save_note("I prefer a quiet workspace.")
+
+    assert first_key == second_key
+    rows = conn.execute(
+        "SELECT COUNT(*) FROM memory_facts WHERE account_id=? AND member_id=? AND key=?",
+        ("ACC-100", "MEM-1", first_key),
+    ).fetchone()[0]
+    assert rows == 1
+
+
+def test_quick_note_rejects_empty_text(conn):
+    store = MemoryStore(conn, "ACC-100", "MEM-1")
+    with pytest.raises(ValueError, match="cannot be empty"):
+        store.save_note("   ")
+
+
 def test_private_fact_has_correct_scope(conn):
     store = MemoryStore(conn, "ACC-100", "MEM-1")
     store.save("secret", "value", scope="private")

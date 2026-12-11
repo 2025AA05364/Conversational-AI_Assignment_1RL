@@ -110,6 +110,21 @@ class MemoryStore:
         )
         self._conn.commit()
 
+    def save_note(self, note: str) -> str:
+        """Save a free-form note as a private, persistent memory for this member.
+
+        Identical notes reuse the same key, avoiding duplicate rows while
+        keeping distinct notes independently retrievable.
+        """
+        note = str(note).strip()
+        if not note:
+            raise ValueError("Memory note cannot be empty")
+        import hashlib
+        digest = hashlib.sha256(note.casefold().encode("utf-8")).hexdigest()[:12]
+        key = f"quick_note_{digest}"
+        self.save(key, note, scope="private", source="quick_action")
+        return key
+
     def forget(self, key: str) -> int:
         """
         Delete all visible facts whose key contains *key* (case-insensitive).
