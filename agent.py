@@ -149,6 +149,11 @@ class Agent:
             self.slots.clear()
 
         self.slots.update(new_entities)
+        # Normalise entity key variants that live LLMs (Qwen, Gemini) return
+        for alias, canon in (("start_time", "start"), ("end_time", "end"),
+                             ("room_name", "room"), ("issue", "description")):
+            if alias in self.slots and canon not in self.slots:
+                self.slots[canon] = self.slots.pop(alias)
         self._normalize_slots()  # Fix B: coerce natural-language dates/times to ISO
 
         # Fallback: bare-number replies like "10 11" after being asked for times.
@@ -284,6 +289,8 @@ class Agent:
         "search_rooms":           "check_room_availability",
         "find_rooms":             "check_room_availability",
         "room_availability":      "check_room_availability",
+        "get_room_availability":  "check_room_availability",
+        "check_availability":     "check_room_availability",
         "list_bookings":          "list_my_bookings",
         "get_bookings":           "list_my_bookings",
         "my_bookings":            "list_my_bookings",
@@ -327,8 +334,22 @@ class Agent:
         sys_p = (
             "You are ServiceMate, an office facilities assistant.\n"
             f"Available tools: {tool_desc}\n"
-            'Reply ONLY with JSON: {"thought":str,"tool":str|null,'
-            '"args":object,"ask_user":str|null,"final":str|null}'
+            "Rules:\n"
+            "1. CRITICAL — write tools (book_room, modify_booking, cancel_booking,"
+            " raise_maintenance_ticket): call the tool directly."
+            " NEVER use ask_user for confirmation. The system handles yes/no automatically."
+            " Your only job is to call the tool; it will return a confirmation prompt.\n"
+            "2. Tool errors: when a tool call fails (ok=false), relay the exact error"
+            " message verbatim in your final answer (e.g. 'not yours', 'no booking found').\n"
+            "3. Reply wording: availability→'free'; book success→'booked';"
+            " cancel success→'cancelled'; ticket success→'ticket';"
+            " conflict at confirmation→say 'no longer free' and 'nothing was changed';"
+            " out-of-scope→include 'facilities'; memory saved→'remember';"
+            " booking list→always include the room name.\n"
+            "4. After a conflict or failed booking, re-booking a different room is a fresh"
+            " request — call book_room again with the new room details.\n"
+            'Reply ONLY with JSON: {"thought":"...","tool":"name or null",'
+            '"args":{},"ask_user":"question or null","final":"answer or null"}'
         )
         messages = ([{"role": "system", "content": sys_p}]
                     + self.history.messages()[:-1]
@@ -388,6 +409,12 @@ class Agent:
             # Resolve aliases before enforcing confirmation.
             tool_name = self._TOOL_ALIASES.get(tool_name, tool_name)
             tool_args = dict(step.get("args") or {})
+
+            # Normalise arg-key variants that live LLMs return
+            for alias, canon in (("start_time", "start"), ("end_time", "end"),
+                                  ("room_name", "room"), ("issue", "description")):
+                if alias in tool_args and canon not in tool_args:
+                    tool_args[canon] = tool_args.pop(alias)
 
             # Never trust LLM-generated confirmation for write tools.
             if tool_name in (
@@ -723,25 +750,24 @@ class Agent:
     # ── helpers ───────────────────────────────────────────────────────────────
 
     def _parse_json(self, text: str, fallback: dict) -> dict:
-        """Extract the first valid JSON object from LLM output.
-
-        Handles:
-        - <think>...</think> chain-of-thought tags (Qwen, Deepseek)
-        - ```json ... ``` markdown fences
-        - Trailing explanation text after the JSON object
-        - Greedy regex false starts
-        """
-        # Strip chain-of-thought tags
+        """Extract the first valid JSON object from LLM output."""
+        # Strip closed <think>...</think> blocks
         clean = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I).strip()
+        # Strip unclosed <think> (truncated thinking)
+        clean = re.sub(r"<think>.*$", "", clean, flags=re.S | re.I).strip()
         # Strip markdown code fences
         clean = re.sub(r"```(?:json)?\s*", "", clean).strip()
-        try:
-            idx = clean.index("{")
-            obj, _ = json.JSONDecoder().raw_decode(clean, idx)
-            if isinstance(obj, dict):
-                return obj
-        except (ValueError, json.JSONDecodeError):
-            pass
+        # Try every { position so prose before JSON doesn't block extraction
+        decoder = json.JSONDecoder()
+        for idx, ch in enumerate(clean):
+            if ch != "{":
+                continue
+            try:
+                obj, _ = decoder.raw_decode(clean, idx)
+                if isinstance(obj, dict):
+                    return obj
+            except (ValueError, json.JSONDecodeError):
+                continue
         return fallback
 
     def _normalize_slots(self) -> None:

@@ -1360,9 +1360,10 @@ with chat_col:
                 ("📅 Book Kestrel",  f"Book Kestrel on {_next_day} from {_slot}"),
                 ("📋 My bookings",   "What are my bookings?"),
                 ("🔧 Raise ticket",  "I need to raise a maintenance ticket"),
+                ("🧠 Memory facts",  "What do you remember about me?"),
             ]
 
-            first_row  = st.columns(2)
+            first_row  = st.columns(3)
             second_row = st.columns(2)
             action_columns = first_row + second_row
 
@@ -1389,32 +1390,6 @@ with chat_col:
                             st.session_state["_pending_input"] = message
                             st.rerun()
 
-            # Save a user-provided fact directly to this member's long-term memory.
-            with st.expander("🧠 Save something to my memory"):
-                st.caption(
-                    "Tell ServiceMate something you want it to remember. "
-                    "It will be stored privately for the selected member."
-                )
-                with st.form("quick_memory_form", clear_on_submit=True):
-                    memory_note = st.text_area(
-                        "What should I remember?",
-                        placeholder="e.g. I prefer quiet rooms away from the elevator.",
-                        max_chars=500,
-                        key="quick_memory_note",
-                    )
-                    save_memory_clicked = st.form_submit_button(
-                        "💾 Save to my memory",
-                        use_container_width=True,
-                    )
-                if save_memory_clicked:
-                    if not memory_note.strip():
-                        st.warning("Please enter something to remember.")
-                    else:
-                        from memory.store import MemoryStore
-                        memory_store = MemoryStore(conn, agent.account_id, member_id)
-                        memory_store.save_note(memory_note)
-                        st.success("Saved to your private memory.")
-                        st.rerun()
 
     # Chat input — sits below the chat box
     if prompt := st.chat_input(

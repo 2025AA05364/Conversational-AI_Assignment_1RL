@@ -4,3 +4,7 @@ __pycache__/
 *.db
 .env
 .DS_Store
+pricing.local.json
+pricing_groq_only.json
+logs/v03_live*.jsonl
+logs/v03_groq_complete.jsonl

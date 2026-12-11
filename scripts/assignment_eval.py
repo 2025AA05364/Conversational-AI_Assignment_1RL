@@ -33,7 +33,13 @@ COMPACT_PROMPT = (
 )
 DEMO_COMPACT_PROMPT = (
     "ServiceMate office facilities tools: check_room_availability, list_my_bookings, "
-    "get_room_info, book_room, cancel_booking, raise_maintenance_ticket. "
+    "get_room_info, book_room, modify_booking, cancel_booking, raise_maintenance_ticket. "
+    "Rules: (1) CRITICAL write tools (book_room, modify_booking, cancel_booking, "
+    "raise_maintenance_ticket): call the tool directly — NEVER use ask_user for confirmation. "
+    "(2) Tool errors: relay the exact error message verbatim in your final answer. "
+    "(3) Wording: book success→'booked'; cancel→'cancelled'; conflict→'no longer free'+"
+    "'nothing was changed'; booking list→include room name. "
+    "(4) After a conflict, re-booking a different room is a fresh request — call book_room again. "
     'Return only JSON: {"thought":str,"tool":str|null,"args":object,'
     '"ask_user":str|null,"final":str|null}'
 )

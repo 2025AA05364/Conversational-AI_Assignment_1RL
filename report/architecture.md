@@ -1,6 +1,35 @@
-# ServiceMate — Architecture Diagram
+# ServiceMate — Architecture Diagrams
 
-## System Architecture
+## High-Level Overview
+
+```mermaid
+flowchart LR
+    User(["👤 User"])
+
+    subgraph SM["ServiceMate System"]
+        direction TB
+        UI["🖥️ Presentation Layer\nStreamlit Chat UI · Info Panel"]
+        Agent["🤖 Agent Core\nReAct Loop · Slot Filling · Confirmation Gate"]
+        LLM["💬 LLM Layer\nMock · Groq · Gemini"]
+        Tools["🔧 Facilities Tools\n6 domain tools · Read / Write"]
+        DB[("🗄️ Persistence\nSQLite · Memory · Pending")]
+    end
+
+    Eval["📋 Evaluation\nBenchmark · Cost · Report"]
+
+    User -->|"message"| UI
+    UI -->|"handle_turn"| Agent
+    Agent -->|"nlu / react"| LLM
+    Agent -->|"tool calls"| Tools
+    Tools --> DB
+    Agent --> DB
+    UI -->|"reply"| User
+    Eval -.->|"tests"| Agent
+```
+
+---
+
+## Detailed System Architecture
 
 ```mermaid
 flowchart TD
