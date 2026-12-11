@@ -63,12 +63,18 @@ html, body, [class*="css"] {
     color: var(--text);
 }
 
-#MainMenu, footer, header {
+#MainMenu, footer {
     visibility: hidden;
 }
 
+/* Keep Streamlit's native header visible: it contains the sidebar
+   expand/collapse control, including when the sidebar is hidden. */
 [data-testid="stHeader"] {
     background: transparent;
+}
+
+[data-testid="stToolbar"] {
+    right: 1rem;
 }
 
 .block-container {
@@ -1241,37 +1247,39 @@ private_count = sum(f["scope"] == "private" for f in facts)
 
 
 # ── Main two-column layout ────────────────────────────────────────────────────
-chat_col, panel_col = st.columns([2.5, 1], gap="medium")
-
 import datetime as _dt
+
+
+def _go_home():
+    """Save the current chat, then return to the ServiceMate welcome page."""
+    h = st.session_state.get("history", [])
+    if h:
+        preview = next(
+            (m["text"][:45] for m in h if m["role"] == "user"),
+            "Conversation",
+        )
+        ts = _dt.datetime.now().strftime("%b %d, %I:%M %p")
+        past_list = st.session_state.setdefault("past_conversations", [])
+        conv_id = f"conv_{len(past_list)}"
+        past_list.insert(0, {
+            "id": conv_id,
+            "member_id": st.session_state.get("member_select"),
+            "timestamp": ts,
+            "preview": preview,
+            "messages": list(h),
+        })
+    for key in ("agent", "agent_key", "history", "_pending_input"):
+        st.session_state.pop(key, None)
+
+
+# Always available, including on the welcome screen.
+st.button("⌂  Home", key="btn_back_home", on_click=_go_home)
+
+chat_col, panel_col = st.columns([2.5, 1], gap="medium")
 
 # ── Chat section ──────────────────────────────────────────────────────────────
 with chat_col:
     with st.container(border=True):
-        # Back button — only shown when a conversation is in progress
-        _active_history = st.session_state.get("history", [])
-        if _active_history:
-            def _go_home():
-                h = st.session_state.get("history", [])
-                if h:
-                    preview = next(
-                        (m["text"][:45] for m in h if m["role"] == "user"),
-                        "Conversation",
-                    )
-                    ts = _dt.datetime.now().strftime("%b %d, %I:%M %p")
-                    past_list = st.session_state.setdefault("past_conversations", [])
-                    conv_id = f"conv_{len(past_list)}"
-                    past_list.insert(0, {
-                        "id": conv_id,
-                        "member_id": st.session_state.get("member_select"),
-                        "timestamp": ts,
-                        "preview": preview,
-                        "messages": list(h),
-                    })
-                for key in ("agent", "agent_key", "history", "_pending_input"):
-                    st.session_state.pop(key, None)
-            st.button("← Home", key="btn_back_home", on_click=_go_home)
-
         st.html("""
         <div class="section-heading">
             <div>
