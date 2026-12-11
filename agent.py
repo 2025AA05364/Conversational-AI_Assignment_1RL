@@ -384,11 +384,26 @@ class Agent:
             tool_name = step.get("tool")
             if not tool_name:
                 return "Could you give me a bit more detail?"
-            sig = f"{tool_name}:{sorted((step.get('args') or {}).items())}"
+
+            # Resolve aliases before enforcing confirmation.
+            tool_name = self._TOOL_ALIASES.get(tool_name, tool_name)
+            tool_args = dict(step.get("args") or {})
+
+            # Never trust LLM-generated confirmation for write tools.
+            if tool_name in (
+                "book_room",
+                "modify_booking",
+                "cancel_booking",
+                "raise_maintenance_ticket",
+            ):
+                tool_args["confirm"] = False
+
+            sig = f"{tool_name}:{sorted(tool_args.items())}"
             if sig in failed:
                 last = scratchpad[-1].get("message", "I couldn't complete that.")
                 return f"{last} Could you adjust the details?"
-            result = self._run_tool(tool_name, step.get("args") or {})
+
+            result = self._run_tool(tool_name, tool_args)
             if result is None:
                 scratchpad.append({"tool": tool_name, "ok": False,
                                    "message": "unknown tool"})
@@ -400,7 +415,7 @@ class Agent:
                     "kind": "tool",
                     "description": result.confirmation_preview,
                     "tool": tool_name,
-                    "args": {**(step.get("args") or {}), "confirm": True},
+                    "args": {**tool_args, "confirm": True},
                 }
                 pending_save(self.conn, self.account_id,
                              self.member_id, self.pending)
