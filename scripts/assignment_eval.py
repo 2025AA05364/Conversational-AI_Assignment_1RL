@@ -16,6 +16,7 @@ import tempfile
 import time
 from unittest.mock import patch
 
+import agent as demo_agent
 import app
 import baseline
 import mock_brain
@@ -30,6 +31,13 @@ COMPACT_PROMPT = (
     "application handle confirmation and cancellation. Cite real booking or ticket IDs, "
     "report tool failures honestly and politely refuse out-of-scope requests."
 )
+DEMO_COMPACT_PROMPT = (
+    "ServiceMate office facilities tools: check_room_availability, list_my_bookings, "
+    "get_room_info, book_room, cancel_booking, raise_maintenance_ticket. "
+    'Return only JSON: {"thought":str,"tool":str|null,"args":object,'
+    '"ask_user":str|null,"final":str|null}'
+)
+ENTRY_POINTS = {"cli": "app.Agent", "streamlit": "agent.start_session"}
 
 
 def encode(value):
@@ -41,8 +49,15 @@ def run_session(job):
     events = []
     session = job["session"]
     provider, model = job["provider"], job["model"]
-    module = baseline if job["agent"] == "baseline" else app
-    agent_type = baseline.BaselineAgent if module is baseline else app.Agent
+    if job["agent"] == "baseline":
+        module, create_agent = baseline, baseline.BaselineAgent
+    elif job.get("target") == "streamlit":
+        module = demo_agent
+        create_agent = lambda conn, **kwargs: demo_agent.start_session(
+            conn=conn, backend=provider, **kwargs,
+        )
+    else:
+        module, create_agent = app, app.Agent
     live_call = provider_call(provider, model) if provider != "mock" else None
     turn_number = 0
     consent = False
@@ -51,11 +66,13 @@ def run_session(job):
         events.append({"event": event, "turn": turn_number, **fields})
 
     def model_call(messages, *, purpose):
+        if module is demo_agent and job["compact"] and purpose == "react":
+            messages = [{**messages[0], "content": DEMO_COMPACT_PROMPT}, *messages[1:]]
         start = time.perf_counter()
         try:
             if live_call:
                 response, inputs, outputs = live_call(messages)
-                if not isinstance(inputs, int) or not isinstance(outputs, int):
+                if any(type(count) is not int or count < 0 for count in (inputs, outputs)):
                     raise ValueError("Missing token usage")
             else:
                 predict = mock_brain._mock_nlu if purpose == "nlu" else mock_brain._mock_react
@@ -89,15 +106,19 @@ def run_session(job):
                        latency_ms=(time.perf_counter() - start) * 1000)
         return invoke
 
-    with closing(app.get_conn(job["db"])) as conn:
+    if module is demo_agent:
+        from db.database import get_conn, seed
+    else:
+        get_conn, seed = app.get_conn, app.seed
+    with closing(get_conn(job["db"])) as conn:
         if job["first"]:
-            app.seed(conn)
+            seed(conn)
             for statement in job["setup"]:
                 conn.execute(statement)
             conn.commit()
-        agent = agent_type(conn, member_id=session.get("member", "MEM-1"),
+        agent = create_agent(conn, member_id=session.get("member", "MEM-1"),
                              session_date=session["date"])
-        if job["compact"]:
+        if module is app and job["compact"]:
             agent._system_prompt = COMPACT_PROMPT
         tools = {name: observe_tool(name, fn) for name, fn in module.TOOLS.items()}
         with patch.object(module, "llm_call", model_call), patch.object(module, "TOOLS", tools):
@@ -156,6 +177,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--live", type=Path, help="Explicit model IDs and USD-per-million rates")
+    parser.add_argument("--target", choices=ENTRY_POINTS, default="cli",
+                        help="ReAct entry point to benchmark (default: cli)")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -191,17 +214,25 @@ def main():
                  "compact": compact} for compact in (False, True)
             )
 
+    session_count = args.repeats * sum(len(case["sessions"]) for case in cases)
+    expected_turns = args.repeats * sum(len(session["turns"]) for case in cases
+                                        for session in case["sessions"])
     with args.output.open("x", encoding="utf-8") as log:
         def emit(event):
             log.write(encode(event) + "\n")
             log.flush()
 
         emit({"event": "manifest", "cases": len(cases), "repeats": args.repeats,
+              "target": args.target, "entry_point": ENTRY_POINTS[args.target],
+              "sessions_per_variant": session_count, "turns_per_variant": expected_turns,
               "plan_sha256": hashlib.sha256(raw_plan).hexdigest(),
               "python": sys.version.split()[0], "pricing": pricing,
               "sessions_per_month": 1100, "live_temperature": 0,
               "token_counts": "mock estimates or provider-reported live usage"})
         for variant in variants:
+            variant = {**variant, "target": args.target,
+                       "entry_point": ("baseline.BaselineAgent" if variant["agent"] == "baseline"
+                                       else ENTRY_POINTS[args.target])}
             results = {}
             events = []
             for repeat in range(1, args.repeats + 1):
@@ -222,9 +253,13 @@ def main():
                                       for category, group in results.items()}, "median_turn_ms": statistics.median(turns) if turns else None,
                        "prompt_tokens": sum(e["prompt_tokens"] for e in calls),
                        "completion_tokens": sum(e["completion_tokens"] for e in calls)}
+            errors = sum(e.get("outcome") == "error" for e in events if e["event"] != "tool")
             rates = pricing.get(variant["provider"])
-            if rates and not any(e.get("outcome") == "error" for e in events if e["event"] != "tool"):
-                session_count = args.repeats * sum(len(case["sessions"]) for case in cases)
+            complete = not errors and len(turns) == expected_turns and bool(calls)
+            summary.update(turns_completed=len(turns), execution_errors=errors,
+                           measurement_status=("failed" if not complete else
+                                               "live" if rates else "offline"))
+            if rates and complete:
                 cost = (summary["prompt_tokens"] * rates["input_per_million"] +
                         summary["completion_tokens"] * rates["output_per_million"]) / 1_000_000
                 summary["monthly_usd"] = cost / session_count * 1100
