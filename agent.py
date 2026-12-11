@@ -28,7 +28,7 @@ from llm import call as llm_call
 from memory.store import MemoryStore
 from mock_brain import _resolve_date, _parse_times
 from pending import pending_clear, pending_load, pending_save
-from tools.base import ToolCtx, ToolError, ToolResult
+from tools.base import ToolCtx, ToolError, ToolResult, _fmt_time
 from tools.facilities import TOOLS
 from tokens import fit_prompt
 
@@ -120,6 +120,10 @@ class Agent:
                 self.history.add("assistant", reply)
                 return reply
 
+        # Resolve AM/PM clarification from a previous bare-number turn.
+        if "_time_ambiguous" in self.slots:
+            return self._finish(self._resolve_time_ambiguity(user_text))
+
         # Understand
         nlu = self._run_nlu(user_text)
         new_entities = nlu.get("entities", {})
@@ -146,6 +150,28 @@ class Agent:
 
         self.slots.update(new_entities)
         self._normalize_slots()  # Fix B: coerce natural-language dates/times to ISO
+
+        # Fallback: bare-number replies like "10 11" after being asked for times.
+        # _parse_times requires context words (at/from/am/pm) so it misses these.
+        _bare_time_parsed = False
+        if "start" not in self.slots or "end" not in self.slots:
+            _needs_time = (
+                self.slots.get("_pending_intent") in ("check_availability", "book_room")
+                or ("date" in self.slots and nlu.get("intent") == "unknown")
+            )
+            if _needs_time:
+                _s, _e = _parse_times(user_text)
+                if not _s:
+                    _nums = re.findall(r"\b(\d{1,2})\b", user_text)
+                    if len(_nums) >= 2:
+                        _h1, _h2 = int(_nums[0]), int(_nums[1])
+                        if 0 <= _h1 < 24 and 0 <= _h2 < 24 and _h1 < _h2:
+                            _s, _e = f"{_h1:02d}:00", f"{_h2:02d}:00"
+                            _bare_time_parsed = _h1 < 12  # ambiguous only when could be AM or PM
+                if _s and "start" not in self.slots:
+                    self.slots["start"] = _s
+                if _e and "end" not in self.slots:
+                    self.slots["end"] = _e
 
         # Ticket: carry room as location if location is missing
         if nlu.get("intent") == "raise_ticket":
@@ -196,6 +222,10 @@ class Agent:
                     nlu["intent"] = intent
                 else:
                     self.slots.pop("_pending_intent", None)
+            elif pending == "check_availability":
+                # Bare times ("10 11") look like unknown intent — continue anyway.
+                intent = "check_availability"
+                nlu["intent"] = intent
             elif all(k in self.slots for k in ("date", "start", "end")):
                 intent = "check_availability"
                 nlu["intent"] = intent
@@ -205,10 +235,10 @@ class Agent:
                     "this booking? Please specify."
                 )
         # Remember actionable intents so follow-up slot fills stay on track
-        if intent in ("book_room", "cancel_booking", "modify_booking", "raise_ticket"):
+        if intent in ("book_room", "cancel_booking", "modify_booking", "raise_ticket", "check_availability"):
             self.slots["_pending_intent"] = intent
         # Clear remembered intent once all required slots are present
-        if (self.slots.get("_pending_intent") == "book_room"
+        if (self.slots.get("_pending_intent") in ("book_room", "check_availability")
                 and all(k in self.slots for k in ("date", "start", "end"))):
             self.slots.pop("_pending_intent", None)
         if intent == "recall_memory":
@@ -219,7 +249,10 @@ class Agent:
             return self._finish(self._do_forget(user_text))
 
         # Plan → Act → Observe → Respond
-        return self._finish(self._react_loop(nlu, user_text))
+        reply = self._react_loop(nlu, user_text)
+        if _bare_time_parsed and self.slots.get("start") and self.slots.get("end"):
+            return self._finish(self._ask_ampm_clarification())
+        return self._finish(reply)
 
     # ── Understand ────────────────────────────────────────────────────────────
 
@@ -612,6 +645,38 @@ class Agent:
         return (
             f"Just to confirm: {p['description']} (yes/no)"
         )
+
+    # ── AM/PM clarification helpers ───────────────────────────────────────────
+
+    def _ask_ampm_clarification(self) -> str:
+        """Ask the user whether bare parsed times are AM or PM, then wait."""
+        start, end = self.slots["start"], self.slots["end"]
+        h1, h2 = int(start[:2]), int(end[:2])
+        pm_start = f"{(h1 + 12) % 24:02d}:{start[3:]}"
+        pm_end   = f"{(h2 + 12) % 24:02d}:{end[3:]}"
+        self.slots["_time_ambiguous"] = {
+            "am_start": start, "am_end": end,
+            "pm_start": pm_start, "pm_end": pm_end,
+        }
+        self.slots.pop("start", None)
+        self.slots.pop("end", None)
+        return (
+            f"Just to confirm — did you mean {_fmt_time(start)} to {_fmt_time(end)}, "
+            f"or {_fmt_time(pm_start)} to {_fmt_time(pm_end)}?"
+        )
+
+    def _resolve_time_ambiguity(self, user_text: str) -> str:
+        """Pick AM or PM based on user reply, then run the pending intent."""
+        ambig = self.slots.pop("_time_ambiguous")
+        if re.search(r"\bpm\b", user_text, re.I):
+            self.slots["start"] = ambig["pm_start"]
+            self.slots["end"]   = ambig["pm_end"]
+        else:
+            self.slots["start"] = ambig["am_start"]
+            self.slots["end"]   = ambig["am_end"]
+        pending_intent = self.slots.get("_pending_intent", "check_availability")
+        nlu = {"intent": pending_intent, "entities": {}, "missing": [], "out_of_scope": False}
+        return self._react_loop(nlu, user_text)
 
     # ── memory helpers ────────────────────────────────────────────────────────
 
