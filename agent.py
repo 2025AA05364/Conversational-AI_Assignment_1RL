@@ -166,7 +166,7 @@ class Agent:
                 intent = "cancel_booking"
                 nlu["intent"] = intent
         # Remember actionable intents so follow-up slot fills stay on track
-        if intent in ("book_room", "cancel_booking", "raise_ticket"):
+        if intent in ("book_room", "cancel_booking", "modify_booking", "raise_ticket"):
             self.slots["_pending_intent"] = intent
         # Clear remembered intent once all required slots are present
         if (self.slots.get("_pending_intent") == "book_room"
@@ -188,7 +188,8 @@ class Agent:
         sys_msg = (
             f"Extract intent and entities from the user message. "
             f"Return ONLY valid JSON with keys: intent, entities, missing, out_of_scope, requires_confirmation.\n"
-            f"Valid intents: check_availability, book_room, cancel_booking, raise_ticket, "
+            f"Valid intents: check_availability, book_room, "
+            f"cancel_booking, modify_booking, raise_ticket, "
             f"list_bookings, room_info, recall_memory, forget_memory, save_preference, smalltalk, out_of_scope.\n"
             f"Dates must be YYYY-MM-DD (resolve 'tomorrow', 'next Monday' etc. relative to SESSION_DATE).\n"
             f"Times must be HH:MM 24h format.\n"
