@@ -13,8 +13,10 @@ Covers:
 Author: Member 2
 """
 import pytest
+import agent as demo_agent
 from db.database import get_conn, reset_db, seed
 from agent import Agent
+from tokens import count_message_tokens
 
 
 @pytest.fixture
@@ -29,6 +31,50 @@ def conn():
 def agent(conn):
     return Agent(conn, account_id="ACC-100", member_id="MEM-1",
                  session_date="2026-01-15")
+
+
+def test_planner_trims_old_history_and_still_confirms_booking(agent, monkeypatch):
+    monkeypatch.setenv("SERVICEMATE_LLM", "mock")
+    unwrapped_call = demo_agent.llm_call
+    prompts = []
+
+    def capture(messages, *, purpose):
+        if purpose == "react":
+            prompts.append(messages)
+        return unwrapped_call(messages, purpose=purpose)
+
+    monkeypatch.setattr(demo_agent, "llm_call", capture)
+    agent.history.add("user", "Old context " * 4_000)
+    agent.history.add("assistant", "Reply to old context")
+    agent.history.add("user", "Recent context")
+    agent.history.add("assistant", "Recent reply")
+
+    request = "Book Kestrel on 2026-01-15 from 10:00 to 11:00"
+    assert "yes/no" in agent.handle_turn(request)
+    assert agent.conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+    assert "booked" in agent.handle_turn("Yes").lower()
+    assert agent.conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1
+    assert prompts
+    for messages in prompts:
+        assert count_message_tokens(messages) <= (
+            demo_agent.PLANNER_CONTEXT_TOKENS - demo_agent.PLANNER_REPLY_RESERVE
+        )
+        assert messages[0]["role"] == "system"
+        assert request in messages[-1]["content"]
+        assert messages[1:3] == [
+            {"role": "user", "content": "Recent context"},
+            {"role": "assistant", "content": "Recent reply"},
+        ]
+
+
+def test_planner_keeps_complete_tool_state_or_asks_to_narrow(agent, monkeypatch):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("An oversized mandatory prompt should never reach the planner")
+
+    monkeypatch.setattr(demo_agent, "llm_call", unexpected_call)
+    scratchpad = [{"tool": "list_my_bookings", "ok": True, "data": "result " * 6_000}]
+    result = agent._decide({"intent": "list_bookings"}, scratchpad, "List my bookings")
+    assert "narrow" in result["final"]
 
 
 # ── read intent ───────────────────────────────────────────────────────────────

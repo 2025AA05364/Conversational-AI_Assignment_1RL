@@ -30,6 +30,7 @@ from mock_brain import _resolve_date, _parse_times
 from pending import pending_clear, pending_load, pending_save
 from tools.base import ToolCtx, ToolError, ToolResult
 from tools.facilities import TOOLS
+from tokens import fit_prompt
 
 _AFFIRM = re.compile(
     r"^\s*(?:yes|yep|yup|yeah|sure|sure thing|"
@@ -49,6 +50,9 @@ _DENY = re.compile(
 )
 
 MAX_STEPS = 5
+# Per-call planning budget, separate from session-level usage accounting.
+PLANNER_CONTEXT_TOKENS = 8_192
+PLANNER_REPLY_RESERVE = 512
 
 
 # ── in-session history ────────────────────────────────────────────────────────
@@ -296,6 +300,10 @@ class Agent:
         messages = ([{"role": "system", "content": sys_p}]
                     + self.history.messages()[:-1]
                     + [{"role": "user", "content": state}])
+        messages = fit_prompt(messages, PLANNER_CONTEXT_TOKENS, PLANNER_REPLY_RESERVE)
+        if messages is None:
+            return {"final": "This request has too much detail to process at once. "
+                             "Could you narrow it to one booking, ticket, or date range?"}
         t0 = time.perf_counter()
         text, ptok, ctok = llm_call(messages, purpose="react")
         ms = (time.perf_counter() - t0) * 1000

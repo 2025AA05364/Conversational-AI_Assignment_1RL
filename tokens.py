@@ -22,6 +22,32 @@ def count_message_tokens(messages: list[dict]) -> int:
     return sum(count_tokens(m.get("content", "")) for m in messages)
 
 
+def fit_prompt(messages: list[dict], limit: int, reserve: int) -> list[dict] | None:
+    """Keep the system and current messages, trimming only older history.
+
+    Return None when the required messages alone exceed the estimated allowance.
+    """
+    allowance = limit - reserve
+    if count_message_tokens(messages) <= allowance:
+        return messages
+
+    system, current = messages[0], messages[-1]
+    remaining = allowance - count_message_tokens([system, current])
+    if remaining < 0:
+        return None
+
+    history_start = len(messages) - 1
+    for index in range(history_start - 1, 0, -1):
+        remaining -= count_tokens(messages[index]["content"])
+        if remaining < 0:
+            break
+        history_start = index
+    # A retained assistant reply needs its preceding user turn.
+    if history_start < len(messages) - 1 and messages[history_start]["role"] == "assistant":
+        history_start += 1
+    return [system, *messages[history_start:-1], current]
+
+
 class TokenBudget:
     """
     Tracks prompt and completion tokens across LLM calls for one session.
