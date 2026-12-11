@@ -426,9 +426,10 @@ class Agent:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
-    conn = get_conn(":memory:")
-    reset_db(conn)
-    seed(conn)
+    from db.database import ensure_seeded, _DB_FILE
+
+    ensure_seeded(_DB_FILE)
+    conn = get_conn(_DB_FILE)
     agent = Agent(conn)
     print("ServiceMate  (type 'quit' to exit)\n")
     while True:
