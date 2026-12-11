@@ -364,14 +364,19 @@ class Agent:
             _pending_clear(self.conn, self.account_id, self.member_id)
             return "No problem, I won't do that. Anything else?"
         if _AFFIRM.search(user_text):
-            self.pending = None
-            _pending_clear(self.conn, self.account_id, self.member_id)
+            booking = p["kind"] == "tool" and p["tool"] == "book_room"
+            if not booking:
+                _pending_clear(self.conn, self.account_id, self.member_id)
+                self.pending = None
             if p["kind"] == "save_pref":
                 self.mem.save(p["payload"]["key"], p["payload"]["value"],
                               scope=p["payload"]["scope"])
                 self.slots.clear()
                 return "Got it — I'll remember that."
             result = self._run_tool(p["tool"], p["args"])
+            if booking:
+                _pending_clear(self.conn, self.account_id, self.member_id)
+                self.pending = None
             self.slots.clear()
             if result and result.ok:
                 return result.message

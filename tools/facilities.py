@@ -140,17 +140,17 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
             message=f"{room['name']} is no longer free for {date} {_fmt_time(start)}–{_fmt_time(end)}.",
         )
     bid = "BK-" + uuid.uuid4().hex[:8]
-    ctx.conn.execute(
-        "INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (bid, ctx.account_id, ctx.member_id, room["room_id"],
-         date, start, end, "booked", _now(), key),
-    )
-    ctx.conn.execute(
-        "INSERT INTO memory_events VALUES (NULL,?,?,?,?,?)",
-        (ctx.account_id, ctx.member_id, date, "booking",
-         f"Booked {room['name']} {start}–{end}"),
-    )
-    ctx.conn.commit()
+    with ctx.conn:
+        ctx.conn.execute(
+            "INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (bid, ctx.account_id, ctx.member_id, room["room_id"],
+             date, start, end, "booked", _now(), key),
+        )
+        ctx.conn.execute(
+            "INSERT INTO memory_events VALUES (NULL,?,?,?,?,?)",
+            (ctx.account_id, ctx.member_id, date, "booking",
+             f"Booked {room['name']} {start}–{end}"),
+        )
     return ToolResult(
         ok=True,
         message=f"Booked {room['name']} on {date} {_fmt_time(start)}–{_fmt_time(end)}. Ref {bid}.",

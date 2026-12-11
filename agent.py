@@ -561,15 +561,14 @@ class Agent:
                     "or say no to cancel."
                 )
 
-            self.pending = None
+            # Keep room bookings recoverable until the idempotent tool returns.
+            booking = p["kind"] == "tool" and self._TOOL_ALIASES.get(
+                p["tool"], p["tool"]
+            ) == "book_room"
+            if not booking:
+                pending_clear(self.conn, self.account_id, self.member_id)
+                self.pending = None
 
-            pending_clear(
-                self.conn,
-                self.account_id,
-                self.member_id
-            )
-
-            # Preserve existing memory functionality.
             if p["kind"] == "save_pref":
                 payload = p.get("payload", {})
 
@@ -587,6 +586,9 @@ class Agent:
             result = self._run_tool(
                 p["tool"], p["args"]
             )
+            if booking:
+                pending_clear(self.conn, self.account_id, self.member_id)
+                self.pending = None
 
             self.slots.clear()
 

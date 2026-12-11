@@ -13,10 +13,59 @@ Verifies that:
 
 Author: Member 2
 """
+from contextlib import closing
+
 import pytest
 from db.database import get_conn, reset_db, seed
 from pending import pending_load, pending_clear
 from agent import Agent
+from app import Agent as CliAgent
+
+
+@pytest.mark.parametrize("agent_class", [Agent, CliAgent])
+@pytest.mark.parametrize("write_completed", [False, True], ids=["before-write", "after-commit"])
+def test_interrupted_booking_confirmation_recovers_once(
+    tmp_path, monkeypatch, agent_class, write_completed
+):
+    monkeypatch.setenv("SERVICEMATE_LLM", "mock")
+    path = str(tmp_path / "restart.db")
+    with closing(get_conn(path)) as db:
+        seed(db)
+        agent = agent_class(db, session_date="2026-01-15")
+        agent.handle_turn("Book Kestrel on 2026-01-15 from 10:00 to 11:00")
+        run_tool = agent._run_tool
+
+        def interrupted_tool(name, args):
+            if write_completed:
+                assert run_tool(name, args).ok
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(agent, "_run_tool", interrupted_tool)
+        with pytest.raises(KeyboardInterrupt):
+            agent.handle_turn("Yes")
+
+    with closing(get_conn(path)) as db:
+        assert db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == int(write_completed)
+        restarted = agent_class(db, session_date="2026-01-15")
+        assert restarted.pending is not None
+        assert "booked" in restarted.handle_turn("Yes").lower()
+        assert db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM memory_events WHERE kind='booking'").fetchone()[0] == 1
+        assert pending_load(db, "ACC-100", "MEM-1") is None
+
+
+def test_failed_booking_event_rolls_back_booking(conn, monkeypatch):
+    monkeypatch.setenv("SERVICEMATE_LLM", "mock")
+    conn.execute("""
+        CREATE TRIGGER reject_booking_event BEFORE INSERT ON memory_events
+        BEGIN
+            SELECT RAISE(ABORT, 'test event write failure');
+        END
+    """)
+    agent = Agent(conn, session_date="2026-01-15")
+    agent.handle_turn("Book Kestrel on 2026-01-15 from 10:00 to 11:00")
+    assert "Nothing was changed" in agent.handle_turn("Yes")
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
 
 
 @pytest.fixture
