@@ -228,6 +228,9 @@ class Agent:
         "raise_ticket":           "raise_maintenance_ticket",
         "log_ticket":             "raise_maintenance_ticket",
         "maintenance_ticket":     "raise_maintenance_ticket",
+        "update_booking":         "modify_booking",
+        "reschedule_booking":     "modify_booking",
+        "change_booking":         "modify_booking",
     }
 
     def _decide(self, nlu: dict, scratchpad: list, user_text: str) -> dict:
@@ -244,6 +247,8 @@ class Agent:
             "list_my_bookings (show my reservations), "
             "get_room_info (room details), "
             "book_room (reserve a room), "
+            "modify_booking (change an existing booking's "
+            "room, date or time; requires booking_id), "
             "cancel_booking (cancel a booking), "
             "raise_maintenance_ticket (report a facility issue)"
         )
@@ -282,7 +287,10 @@ class Agent:
                 return "Could you tell me " + ", ".join(
                     self._SLOT_LABELS.get(f, f) for f in missing
                 ) + "?"
-        elif intent == "cancel_booking" and not self.slots.get("booking_id"):
+        elif (
+          intent in ("cancel_booking", "modify_booking")
+          and not self.slots.get("booking_id")
+        ):
             return "Which booking ID should I cancel?"
         elif intent == "raise_ticket" and not self.slots.get("location"):
             return "Which room or area is affected?"
