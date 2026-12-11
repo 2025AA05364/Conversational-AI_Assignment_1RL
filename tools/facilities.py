@@ -157,6 +157,210 @@ def book_room(ctx: ToolCtx, args: dict) -> ToolResult:
         data={"booking_id": bid},
     )
 
+def modify_booking(ctx: ToolCtx, args: dict) -> ToolResult:
+    """Modify an existing booking after explicit confirmation."""
+
+    bid = (args.get("booking_id") or "").strip()
+
+    if not bid:
+        raise ToolError("booking_id required")
+
+    row = ctx.conn.execute(
+        """
+        SELECT b.*, r.name AS room_name
+        FROM bookings b
+        JOIN rooms r ON r.room_id = b.room_id
+        WHERE b.booking_id = ? COLLATE NOCASE
+        AND b.account_id = ?
+        AND b.member_id = ?
+        """,
+        (bid, ctx.account_id, ctx.member_id)
+    ).fetchone()
+
+    # Validate ownership.
+    if row is None:
+        return ToolResult(
+            ok=False,
+            message="Booking not found or not owned by you."
+        )
+
+    # Only active bookings can be modified.
+    if row["status"] != "booked":
+        return ToolResult(
+            ok=False,
+            message="Only active bookings can be modified."
+        )
+
+    if row["date"] < ctx.session_date:
+        raise ToolError("Cannot modify a past booking.")
+
+    # Preserve existing values unless replacements are supplied.
+    room_name = args.get("room") or row["room_name"]
+    date = _vdate(args.get("date") or row["date"])
+
+    start = _vtime(
+        args.get("start") or row["start"], "start"
+    )
+
+    end = _vtime(
+        args.get("end") or row["end"], "end"
+    )
+
+    if date < ctx.session_date:
+        raise ToolError("Cannot move booking to a past date.")
+
+    if start >= end:
+        raise ToolError("start must be before end")
+
+    room = ctx.conn.execute(
+        "SELECT * FROM rooms WHERE lower(name) = lower(?)",
+        (room_name,)
+    ).fetchone()
+
+    if room is None:
+        raise ToolError(f"No room named {room_name!r}")
+
+    # Avoid unnecessary updates.
+    if (
+        room["room_id"] == row["room_id"]
+        and date == row["date"]
+        and start == row["start"]
+        and end == row["end"]
+    ):
+        return ToolResult(
+            ok=True,
+            message=f"Booking {row['booking_id']} is unchanged.",
+            data={"booking_id": row["booking_id"]}
+        )
+
+    # Check conflicts, excluding the booking being modified.
+    conflict = ctx.conn.execute(
+        """
+        SELECT booking_id
+        FROM bookings
+        WHERE room_id = ?
+        AND date = ?
+        AND status = 'booked'
+        AND start < ?
+        AND end > ?
+        AND booking_id != ?
+        """,
+        (
+            room["room_id"],
+            date,
+            end,
+            start,
+            row["booking_id"]
+        )
+    ).fetchone()
+
+    if conflict:
+        return ToolResult(
+            ok=False,
+            message=(
+                f"{room['name']} is unavailable on {date} "
+                f"{_fmt_time(start)}–{_fmt_time(end)}. "
+                "Your original booking is unchanged."
+            )
+        )
+
+    # Generate confirmation preview.
+    preview = (
+        f"Modify booking {row['booking_id']}.\n"
+        f"Existing: {row['room_name']} on {row['date']} "
+        f"{_fmt_time(row['start'])}–"
+        f"{_fmt_time(row['end'])}.\n"
+        f"Revised: {room['name']} on {date} "
+        f"{_fmt_time(start)}–{_fmt_time(end)}."
+    )
+
+    # Do not update the database before confirmation.
+    if args.get("confirm") is not True:
+        return ToolResult(
+            ok=True,
+            needs_confirmation=True,
+            confirmation_preview=preview,
+            message=preview
+        )
+
+    # Update idempotency key to reflect revised details.
+    key = _idem(
+        ctx.member_id,
+        "book",
+        room["room_id"],
+        date,
+        start,
+        end
+    )
+
+    try:
+        # Perform the update without changing booking ID.
+        ctx.conn.execute(
+            """
+            UPDATE bookings
+            SET room_id = ?,
+                date = ?,
+                start = ?,
+                end = ?,
+                idem_key = ?
+            WHERE booking_id = ?
+            AND account_id = ?
+            AND member_id = ?
+            AND status = 'booked'
+            """,
+            (
+                room["room_id"],
+                date,
+                start,
+                end,
+                key,
+                row["booking_id"],
+                ctx.account_id,
+                ctx.member_id
+            )
+        )
+
+        # Record modification in long-term event history.
+        ctx.conn.execute(
+            "INSERT INTO memory_events VALUES (NULL,?,?,?,?,?)",
+            (
+                ctx.account_id,
+                ctx.member_id,
+                ctx.session_date,
+                "booking_modified",
+                f"Modified {row['booking_id']} to "
+                f"{room['name']} on {date} {start}–{end}"
+            )
+        )
+
+        ctx.conn.commit()
+
+    except Exception:
+        ctx.conn.rollback()
+
+        return ToolResult(
+            ok=False,
+            message=(
+                "Unable to modify booking. "
+                "Your original booking is unchanged."
+            )
+        )
+
+    return ToolResult(
+        ok=True,
+        message=(
+            f"Booking {row['booking_id']} successfully updated. "
+            f"{room['name']} on {date} "
+            f"{_fmt_time(start)}–{_fmt_time(end)}."
+        ),
+        data={
+            "booking_id": row["booking_id"],
+            "room": room["name"],
+            "date": date,
+            "start": start,
+            "end": end
+        }
+    )
 
 def cancel_booking(ctx: ToolCtx, args: dict) -> ToolResult:
     """Cancel a booking; enforces member ownership."""
@@ -236,6 +440,7 @@ TOOLS: dict[str, Any] = {
     "list_my_bookings":         list_my_bookings,
     "get_room_info":            get_room_info,
     "book_room":                book_room,
+    "modify_booking":           modify_booking,
     "cancel_booking":           cancel_booking,
     "raise_maintenance_ticket": raise_maintenance_ticket,
 }

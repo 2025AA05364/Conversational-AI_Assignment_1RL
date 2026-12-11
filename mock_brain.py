@@ -137,6 +137,14 @@ def extract_entities(text: str, session_date: str) -> dict:
         ent["date"] = d
 
     t_t = re.sub(r"\d{4}-\d{2}-\d{2}", " ", t)
+
+    # Remove booking references before parsing times.
+    t_t = re.sub(
+        r"\bbk-[0-9a-f]{8}\b",
+        " ",
+        t_t,
+        flags=re.I
+    )
     s, e = _parse_times(t_t)
     if s:
         ent["start"] = s
@@ -193,7 +201,8 @@ def detect_intent(text: str) -> str:
     ):
         return "recall_memory"
 
-    # ── save preference ───────────────────────────────────────────────────────
+
+    # ── save preference ─────────────────────
     if re.search(
         r"\bi prefer\b|remember that|please remember|note that i"
         r"|save (this|that|my)|note (this|that|down)|keep in mind"
@@ -202,7 +211,17 @@ def detect_intent(text: str) -> str:
     ):
         return "save_preference"
 
-    # ── cancel booking ────────────────────────────────────────────────────────
+    # ── modify booking (NEW) ────────────────
+    if re.search(
+        r"\b(modify|reschedule|change|update|move|amend)\b",
+        t,
+    ) and re.search(
+        r"\b(bookings?|reservations?|time|date|slot)\b|\bbk-",
+        t,
+    ):
+        return "modify_booking"
+
+    # ── cancel booking ──────────────────────
     if re.search(
         r"\bcancel\b|remove.*booking|delete.*booking|undo.*booking"
         r"|don.?t need.*room|release.*room|free up.*room|drop.*booking",
@@ -210,7 +229,8 @@ def detect_intent(text: str) -> str:
     ):
         return "cancel_booking"
 
-    # ── maintenance ticket ────────────────────────────────────────────────────
+    # ── maintenance ticket ──────────────────
+
     if re.search(
         r"maintenance|broken|not working|not functioning|out of order"
         r"|leak(ing)?|flicker(ing)?|\bticket\b|ac is|projector"
@@ -295,14 +315,14 @@ def _mock_nlu(messages: list[dict]) -> str:
     missing: list[str] = []
     if intent in ("check_availability", "book_room"):
         missing = [f for f in ("date", "start", "end") if f not in entities]
-    elif intent == "cancel_booking":
+    elif intent in ("cancel_booking", "modify_booking"):
         if "booking_id" not in entities:
             missing.append("booking_id")
     return json.dumps({
         "intent": intent, "entities": entities, "missing": missing,
         "out_of_scope": intent == "out_of_scope",
         "requires_confirmation": intent in ("book_room", "cancel_booking",
-                                            "raise_ticket"),
+                                            "modify_booking", "raise_ticket"),
     })
 
 
@@ -335,11 +355,11 @@ def _mock_react(messages: list[dict]) -> str:
     if nlu.get("out_of_scope"):
         return json.dumps({
             "final": "Sorry, that's outside what the facilities desk can help with. "
-                     "I can check room availability, book or cancel rooms, "
+                     "I can check room availability, book rooms, modify or cancel existing bookings, "
                      "and raise maintenance tickets."})
     if intent == "smalltalk":
         return json.dumps({
-            "final": "Hi! I can check availability, book a room, cancel, "
+            "final": "I can check room availability, book rooms, modify or cancel existing bookings, "
                      "or raise a ticket. What do you need?"})
     if intent in ("recall_memory", "forget_memory", "save_preference"):
         return json.dumps({
@@ -401,6 +421,56 @@ def _mock_react(messages: list[dict]) -> str:
                                         "start": slots["start"],
                                         "end": slots["end"]}})
         return json.dumps({"final": done.get("message", "Done.")})
+      
+    if intent == "modify_booking":
+
+        if not slots.get("booking_id"):
+            return json.dumps({
+                "ask_user": "Please provide your booking reference."
+            })
+
+        changes = {
+            k: slots[k]
+            for k in ("room", "date", "start", "end")
+            if slots.get(k)
+        }
+
+        if not changes:
+            raw = state.get("raw_user", "").lower().strip()
+
+            if raw == "time":
+                question = (
+                    "Please provide the new start and end times, "
+                    "e.g. 11 am to 11:30 am."
+                )
+            elif raw == "date":
+                question = "What is the new booking date?"
+            elif raw == "room":
+                question = "Which room would you like instead?"
+            else:
+                question = (
+                    "What would you like to change: "
+                    "the room, date or time?"
+                )
+
+            return json.dumps({"ask_user": question})
+
+        done = _did(scratch, "modify_booking")
+
+        if not done:
+            return json.dumps({
+                "tool": "modify_booking",
+                "args": {
+                    "booking_id": slots["booking_id"],
+                    **changes,
+                    "confirm": False
+                }
+            })
+
+        return json.dumps({
+            "final": done.get("message", "Booking processed.")
+        })
+
     if intent == "cancel_booking":
         if not slots.get("booking_id"):
             return json.dumps({"ask_user": "Which booking ID should I cancel?"})
