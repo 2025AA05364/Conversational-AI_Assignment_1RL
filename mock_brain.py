@@ -355,11 +355,11 @@ def _mock_react(messages: list[dict]) -> str:
     if nlu.get("out_of_scope"):
         return json.dumps({
             "final": "Sorry, that's outside what the facilities desk can help with. "
-                     "I can check room availability, book or cancel rooms, "
+                     "I can check room availability, book rooms, modify or cancel existing bookings, "
                      "and raise maintenance tickets."})
     if intent == "smalltalk":
         return json.dumps({
-            "final": "Hi! I can check availability, book a room, cancel, "
+            "final": "I can check room availability, book rooms, modify or cancel existing bookings, "
                      "or raise a ticket. What do you need?"})
     if intent in ("recall_memory", "forget_memory", "save_preference"):
         return json.dumps({
